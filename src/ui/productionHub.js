@@ -11,7 +11,7 @@ import { state, getActiveModule } from "../core/state.js";
 import { collectProjectParts, calculateAllProjectParts } from "../engine/cabinet.js";
 import { calculateProjectHardware } from "../engine/hardware.js";
 import { calculateProjectCost } from "../engine/cost.js";
-import { totalEdgeBandingMeters, EDGE_BANDING_RESERVE, getPartEdges, withEdges, describeEdges } from "../engine/edgeBanding.js";
+import { totalEdgeBandingMeters, edgeBandingByDecor, formatEdgeByDecor, EDGE_BANDING_RESERVE, getPartEdges, withEdges, describeEdges } from "../engine/edgeBanding.js";
 import { edgeIconSvg } from "./edgeBandingUi.js";
 import { scheduleCheckpoint } from "../core/history.js";
 import { catalogLabels, addCatalogDecor, partMaterialLabel, DECOR_CATEGORIES, baseCategory } from "../core/materialCatalog.js";
@@ -211,7 +211,7 @@ function renderFormatki(el) {
 
   el.innerHTML = `
     <div class="hub-bar">
-      <div><h3>Formatki</h3><div class="hub-sub">${total} sztuk w projekcie · okleina ${totalEdgeBandingMeters(raw, state.project.edgeBanding).toFixed(1)} mb netto (klikając krawędzie w kolumnie „Okleina” wybierasz, które okleić)</div></div>
+      <div><h3>Formatki</h3><div class="hub-sub">${total} sztuk w projekcie · okleina ${totalEdgeBandingMeters(raw, state.project.edgeBanding).toFixed(1)} mb netto (klikając krawędzie w kolumnie „Okleina” wybierasz, które okleić)${edgeDecorLine(raw)}</div></div>
       <div class="hub-actions">
         <label class="hub-sub">Grupuj:
           <select id="hub-group">
@@ -606,12 +606,18 @@ function renderSciany(el) {
   });
 }
 
+// Okleina osobno na dekory (jedna linia pod sumą) albo nic, gdy jest najwyżej jeden dekor.
+function edgeDecorLine(parts) {
+  const list = edgeBandingByDecor(parts, state.project.edgeBanding, state.project);
+  return list.length > 1 ? `<br>Okleina wg dekoru: ${escapeHtml(formatEdgeByDecor(list))}` : '';
+}
+
 function renderOkucia(el) {
   const hw = calculateProjectHardware();
   const edge = totalEdgeBandingMeters(collectProjectParts(), state.project.edgeBanding);
   el.innerHTML = `
     <div class="hub-bar">
-      <div><h3>Okucia i okleina</h3><div class="hub-sub">Lista zakupów z całego projektu. Okleina wg wyboru krawędzi z listy formatek (domyślnie dookoła, bez pleców HDF), ${edge.toFixed(1)} mb netto, z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu ${(edge * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb.</div></div>
+      <div><h3>Okucia i okleina</h3><div class="hub-sub">Lista zakupów z całego projektu. Okleina wg wyboru krawędzi z listy formatek (domyślnie dookoła, bez pleców HDF), ${edge.toFixed(1)} mb netto, z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu ${(edge * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb.${edgeDecorLine(collectProjectParts())}</div></div>
       <div class="hub-actions"><button type="button" id="hub-hw-print" class="btn btn-sm">Drukuj listę zakupów</button>
         <button type="button" id="hub-hw-basket" class="btn btn-sm btn-primary" disabled>Do koszyka SAS</button>
         <button type="button" id="hub-hw-heban-csv" class="btn btn-sm" disabled>CSV do koszyka Heban</button></div>

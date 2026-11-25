@@ -13,7 +13,7 @@ import { collectProjectParts } from "../engine/cabinet.js";
 import { filterByChoice } from "../core/furnitureGroups.js";
 import { furnitureFilterHtml, bindFurnitureFilter, currentExcluded } from "./furnitureFilter.js";
 import { nestParts } from "../engine/nesting.js";
-import { isEdgeBanded, getPartEdges, describeEdges, totalEdgeBandingMeters, EDGE_BANDING_RESERVE } from "../engine/edgeBanding.js";
+import { isEdgeBanded, getPartEdges, describeEdges, totalEdgeBandingMeters, edgeBandingByDecor, formatEdgeByDecor, EDGE_BANDING_RESERVE } from "../engine/edgeBanding.js";
 import { edgeIconSvg } from "./edgeBandingUi.js";
 import { baseCategory } from "../core/materialCatalog.js";
 
@@ -86,7 +86,7 @@ function computePlan() {
   groups.forEach(g => g.result.sheets.forEach(sh => sh.placements.forEach(pl => {
     location[pl.piece.id] = { category: g.category, sheetNo: sh.index + 1, sheetCount: g.result.sheetCount };
   })));
-  return { settings: s, raw, pieces, groups, location, edgeMeters: totalEdgeBandingMeters(raw, state.project.edgeBanding) };
+  return { settings: s, raw, pieces, groups, location, edgeMeters: totalEdgeBandingMeters(raw, state.project.edgeBanding), edgeByDecor: edgeBandingByDecor(raw, state.project.edgeBanding, state.project) };
 }
 
 function moduleColor(name, colors) {
@@ -251,7 +251,7 @@ export function mountCutPlan(modal, onClose = null) {
       html = `<p class="hub-empty">Projekt nie ma jeszcze formatek.</p>`;
     } else {
       html += summaryTable(plan);
-      html += `<div class="hub-sub" style="margin-top:8px">Razem <b>${totalSheets}</b> arkuszy · okleina wg wyboru krawędzi: <b>${plan.edgeMeters.toFixed(1)} mb</b>, do zamówienia z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu: <b>${(plan.edgeMeters * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb</b> (plecy HDF domyślnie bez okleiny)</div>`;
+      html += `<div class="hub-sub" style="margin-top:8px">Razem <b>${totalSheets}</b> arkuszy · okleina wg wyboru krawędzi: <b>${plan.edgeMeters.toFixed(1)} mb</b>, do zamówienia z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu: <b>${(plan.edgeMeters * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb</b> (plecy HDF domyślnie bez okleiny)${plan.edgeByDecor.length > 1 ? `<br>wg dekoru: ${escapeHtml(formatEdgeByDecor(plan.edgeByDecor))}` : ''}</div>`;
       html += unplacedHtml(plan);
       plan.groups.forEach(g => {
         g.result.sheets.forEach((sh, i) => {

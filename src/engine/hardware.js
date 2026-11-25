@@ -7,7 +7,7 @@ import { drawerHardwareKey } from "../core/drawerMath.js";
 import { drawerSpec } from "../core/drawerSpec.js";
 import { calculateHinges } from "../core/hingeMath.js";
 import { getSlopeDrawerHardware, getSlopeFronts, getSlopeJoin } from "../core/slopeCabinet.js";
-import { totalEdgeBandingMeters, EDGE_BANDING_RESERVE } from "./edgeBanding.js";
+import { edgeBandingByDecor, EDGE_BANDING_RESERVE } from "./edgeBanding.js";
 import { recalculateAllLayouts } from "../core/layout.js";
 import { calculateAllProjectParts } from "./cabinet.js";
 import { getCabinetPanels } from "./cabinetDrillings.js";
@@ -212,11 +212,11 @@ export function calculateProjectHardware() {
 
   // Okleina krawędziowa: wszystkie formatki dookoła (poza plecami HDF) - patrz
   // engine/edgeBanding.js. Ilość w metrach bieżących z zapasem (EDGE_BANDING_RESERVE).
-  const edgeMeters = totalEdgeBandingMeters(calculateAllProjectParts(), state.project.edgeBanding);
-  if (edgeMeters > 0) {
-    const edgeKey = `Okleina krawędziowa (mb, formatki dookoła + ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu)`;
-    hardwareList[edgeKey] = { name: edgeKey, qty: Math.ceil(edgeMeters * (1 + EDGE_BANDING_RESERVE) * 10) / 10, unit: 'mb' };
-  }
+  // Osobna pozycja na każdy dekor - obrzeże kupuje się w kolorze płyty.
+  edgeBandingByDecor(calculateAllProjectParts(), state.project.edgeBanding, state.project).forEach(({ label, meters }) => {
+    const edgeKey = `Okleina krawędziowa ${label} (mb, formatki dookoła + ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu)`;
+    hardwareList[edgeKey] = { name: edgeKey, qty: Math.ceil(meters * (1 + EDGE_BANDING_RESERVE) * 10) / 10, unit: 'mb' };
+  });
 
   return Object.values(hardwareList);
 }

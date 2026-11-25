@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { edgeKey, getPartEdges, withEdges, partEdgeBandingMm, totalEdgeBandingMeters, describeEdges } from "./edgeBanding.js";
+import { edgeKey, getPartEdges, withEdges, partEdgeBandingMm, totalEdgeBandingMeters, edgeBandingByDecor, describeEdges } from "./edgeBanding.js";
 
 const bok = { category: "Korpus", name: "Bok (L/P)", length: 720, width: 510, qty: 2 };
 const plecy = { category: "Plecy", name: "Plecy 720x600", length: 716, width: 596, qty: 1 };
@@ -80,5 +80,16 @@ describe("okleina a materiał frontu", () => {
     const next = withEdges(rules, front("mat-a"), [true, true, true, true]);
     expect(getPartEdges(front("mat-a"), next)).toEqual([true, true, true, true]);
     expect(getPartEdges(front("mat-b"), next)).toEqual([false, false, false, false]);
+  });
+});
+
+describe("okleina - rozbicie na dekory", () => {
+  it("sumuje osobno dla każdego dekoru i pomija plecy", () => {
+    const biala = { category: "Korpus: W1000", name: "Bok", length: 700, width: 500, qty: 2 };
+    const parts = [bok, biala, plecy];
+    const r = edgeBandingByDecor(parts, null, null);
+    expect(r.map((x) => x.label)).toEqual(["Korpus", "Korpus: W1000"]);
+    expect(r[1].meters).toBeCloseTo(2 * 2 * (700 + 500) / 1000);
+    expect(r.reduce((s, x) => s + x.meters, 0)).toBeCloseTo(totalEdgeBandingMeters(parts));
   });
 });

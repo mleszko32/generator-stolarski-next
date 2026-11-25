@@ -14,7 +14,7 @@
 // tożsamość co wiersz listy formatek, więc dwa fronty o tych samych wymiarach w różnych
 // materiałach mają osobne ustawienia. Stary klucz bez materiału (projekty sprzed tej
 // zmiany) dalej działa jako zapasowy.
-import { baseCategory } from "../core/materialCatalog.js";
+import { baseCategory, partMaterialLabel } from "../core/materialCatalog.js";
 
 export const EDGE_BANDING_EXCLUDED_CATEGORIES = ['Plecy', 'Blat'];
 // Zapas okleiny doliczany do zamówienia (odpad na końcach, docinanie).
@@ -66,6 +66,25 @@ export function partEdgeBandingMm(part, rules = null) {
 export function totalEdgeBandingMeters(parts, rules = null) {
   const mm = parts.reduce((sum, p) => sum + partEdgeBandingMm(p, rules) * (parseFloat(p.qty) || 1), 0);
   return mm / 1000;
+}
+
+// Okleina rozbita na dekory (obrzeże kupuje się w kolorze płyty): grupy wg nazwy materiału formatki
+// („Korpus: U702 ST9”, „Front: Lakier …”), w kolejności pierwszego wystąpienia; grupy bez okleiny pomijane.
+// Zwraca [{ label, meters }] (netto, bez zapasu).
+export function edgeBandingByDecor(parts, rules = null, project = null) {
+  const map = new Map();
+  parts.forEach((p) => {
+    const mm = partEdgeBandingMm(p, rules) * (parseFloat(p.qty) || 1);
+    if (mm <= 0) return;
+    const label = partMaterialLabel(p, project);
+    map.set(label, (map.get(label) || 0) + mm);
+  });
+  return [...map].map(([label, mm]) => ({ label, meters: mm / 1000 }));
+}
+
+// Tekst „Korpus: U702: 12,3 mb · Front: …: 4,0 mb” (bez HTML - wstawiając do innerHTML użyj escapeHtml).
+export function formatEdgeByDecor(list) {
+  return list.map((d) => `${d.label}: ${d.meters.toFixed(1)} mb`).join(' · ');
 }
 
 // Opis słowny do etykiet i list: "dookoła", "brak" albo "2 dł. + 1 szer.".
