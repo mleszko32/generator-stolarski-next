@@ -84,12 +84,32 @@ describe("okleina a materiał frontu", () => {
 });
 
 describe("okleina - rozbicie na dekory", () => {
-  it("sumuje osobno dla każdego dekoru i pomija plecy", () => {
+  const project = { materials: { decors: { Korpus: "U702", Szuflada: "U702" } }, pricing: { frontMaterials: [{ id: "a", name: "Lakier" }, { id: "b", name: "Laminat U702" }] } };
+
+  it("ten sam dekor w korpusie i szufladzie to jedna pozycja, plecy bez okleiny pomijane", () => {
+    const szuflada = { category: "Szuflada", name: "Bok szuflady", length: 500, width: 90, qty: 2 };
     const biala = { category: "Korpus: W1000", name: "Bok", length: 700, width: 500, qty: 2 };
-    const parts = [bok, biala, plecy];
-    const r = edgeBandingByDecor(parts, null, null);
-    expect(r.map((x) => x.label)).toEqual(["Korpus", "Korpus: W1000"]);
-    expect(r[1].meters).toBeCloseTo(2 * 2 * (700 + 500) / 1000);
-    expect(r.reduce((s, x) => s + x.meters, 0)).toBeCloseTo(totalEdgeBandingMeters(parts));
+    const r = edgeBandingByDecor([bok, szuflada, biala, plecy], null, project);
+    expect(r.map((x) => x.label)).toEqual(["U702 · taśma 23 mm", "W1000 · taśma 23 mm"]);
+    expect(r[0].meters).toBeCloseTo((2 * 2 * (720 + 510) + 2 * 2 * (500 + 90)) / 1000);
+  });
+
+  it("sklejka 2×18 to jedna płyta z taśmą 43 mm, osobno od zwykłej", () => {
+    const polka = { category: "Korpus", name: "Panel poziomy [sklejane ×2]", length: 1000, width: 400, qty: 2 };
+    const r = edgeBandingByDecor([bok, polka], null, project);
+    expect(r.map((x) => x.tape)).toEqual([23, 43]);
+    expect(r[1].meters).toBeCloseTo(2 * (1000 + 400) / 1000); // jedna sklejka, nie dwie
+    expect(totalEdgeBandingMeters([polka])).toBeCloseTo(r[1].meters);
+  });
+});
+
+describe("okleina - fronty lakierowane", () => {
+  it("isLacquerFront rozpoznaje lakier z cennika, laminat nie", async () => {
+    const { isLacquerFront } = await import("../core/materialCatalog.js");
+    const project = { pricing: { frontMaterials: [{ id: "a", name: "Lakier RAL 9016" }, { id: "b", name: "Laminat" }] } };
+    expect(isLacquerFront({ category: "Front", materialId: "a" }, project)).toBe(true);
+    expect(isLacquerFront({ category: "Front", materialId: "b" }, project)).toBe(false);
+    expect(isLacquerFront({ category: "Front" }, project)).toBe(true); // brak materiału = pierwsza pozycja
+    expect(isLacquerFront({ category: "Korpus" }, project)).toBe(false);
   });
 });

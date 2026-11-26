@@ -104,6 +104,15 @@ export function frontMaterialBoard(mat) {
   return /lakier/i.test(String(mat.name || "")) ? LACQUER_BOARD : "";
 }
 
+// Front w materiale „Lakier …” (pozycja cennika frontów; brak/usunięta = pierwsza, jak w kosztorysie):
+// lakierowany MDF nie ma okleiny.
+export function isLacquerFront(part, project) {
+  if (!part || part.category !== "Front") return false;
+  const list = (project && project.pricing && project.pricing.frontMaterials) || [];
+  const m = list.find((x) => x.id === part.materialId) || list[0];
+  return !!m && /lakier/i.test(String(m.name || ""));
+}
+
 export function partMaterialLabel(part, project) {
   const category = (part && part.category) || "";
   if (category === "Front") {

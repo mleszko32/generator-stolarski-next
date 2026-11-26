@@ -56,6 +56,20 @@ export function withEdges(rules, part, edges) {
   return next;
 }
 
+// Liczba sklejonych płyt (panel 36 mm = 2 × 18): formatki mają w nazwie „[sklejane ×N]” (engine/cabinet.js),
+// a ich qty to już N × liczba paneli. Okleina idzie na krawędź całej sklejki, nie na każdą warstwę.
+export function partLayers(part) {
+  const m = /\[sklejane ×(\d+)\]/.exec(String((part && part.name) || ''));
+  return m ? Math.max(1, parseInt(m[1], 10)) : 1;
+}
+
+// Taśma w sklepie: 23 mm (płyta 18/19) i 43 mm (sklejka 2 × 18/19).
+export const EDGE_TAPE_WIDTHS = [23, 43];
+export const edgeTapeWidth = (part) => (partLayers(part) > 1 ? 43 : 23);
+
+// Sztuki do okleiny: sklejka to jeden element (qty / warstwy).
+const edgePieces = (part) => (parseFloat(part.qty) || 1) / partLayers(part);
+
 export function partEdgeBandingMm(part, rules = null) {
   const [l1, l2, w1, w2] = getPartEdges(part, rules);
   const len = parseFloat(part.length) || 0;
@@ -64,22 +78,36 @@ export function partEdgeBandingMm(part, rules = null) {
 }
 
 export function totalEdgeBandingMeters(parts, rules = null) {
-  const mm = parts.reduce((sum, p) => sum + partEdgeBandingMm(p, rules) * (parseFloat(p.qty) || 1), 0);
+  const mm = parts.reduce((sum, p) => sum + partEdgeBandingMm(p, rules) * edgePieces(p), 0);
   return mm / 1000;
 }
 
-// Okleina rozbita na dekory (obrzeże kupuje się w kolorze płyty): grupy wg nazwy materiału formatki
-// („Korpus: U702 ST9”, „Front: Lakier …”), w kolejności pierwszego wystąpienia; grupy bez okleiny pomijane.
-// Zwraca [{ label, meters }] (netto, bez zapasu).
+// Dekor do okleiny: sam dekor bez kategorii („Korpus: U702” i „Szuflada: U702” -> „U702”), żeby ten sam
+// kolor w korpusie, szufladach i plecach był jedną pozycją. Fronty zostają „Front: <materiał>”,
+// kategorie bez wybranego dekoru - „bez dekoru”.
+export function edgeDecorName(part, project = null) {
+  const label = partMaterialLabel(part, project);
+  if (part.category === 'Front') return label;
+  const i = label.indexOf(': ');
+  return i >= 0 ? label.slice(i + 2) : 'bez dekoru';
+}
+
+// Okleina rozbita na dekory i szerokość taśmy (23 / 43 mm): obrzeże kupuje się w kolorze płyty.
+// Grupy w kolejności pierwszego wystąpienia, bez okleiny pomijane. Zwraca [{ label, decor, tape, meters }]
+// (netto, bez zapasu).
 export function edgeBandingByDecor(parts, rules = null, project = null) {
   const map = new Map();
   parts.forEach((p) => {
-    const mm = partEdgeBandingMm(p, rules) * (parseFloat(p.qty) || 1);
+    const mm = partEdgeBandingMm(p, rules) * edgePieces(p);
     if (mm <= 0) return;
-    const label = partMaterialLabel(p, project);
-    map.set(label, (map.get(label) || 0) + mm);
+    const decor = edgeDecorName(p, project);
+    const tape = edgeTapeWidth(p);
+    const key = `${decor}|${tape}`;
+    const g = map.get(key) || { label: `${decor} · taśma ${tape} mm`, decor, tape, mm: 0 };
+    g.mm += mm;
+    map.set(key, g);
   });
-  return [...map].map(([label, mm]) => ({ label, meters: mm / 1000 }));
+  return [...map.values()].map(({ mm, ...g }) => ({ ...g, meters: mm / 1000 }));
 }
 
 // Tekst „Korpus: U702: 12,3 mb · Front: …: 4,0 mb” (bez HTML - wstawiając do innerHTML użyj escapeHtml).

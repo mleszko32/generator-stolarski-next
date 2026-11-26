@@ -19,7 +19,7 @@ import { splitPlinthRun, maxPlinthLength } from "./plinthSplit.js";
 import { buildPlinthRuns } from "./plinthRuns.js";
 import { shelfStiffener } from "../core/shelfStiffener.js";
 import { isOpenFlush } from "../core/openFlush.js";
-import { KORPUS, korpusCategory, moduleKorpusDecor, PLECY, plecyCategory, moduleBackDecor } from "../core/materialCatalog.js";
+import { KORPUS, korpusCategory, moduleKorpusDecor, PLECY, plecyCategory, moduleBackDecor, isLacquerFront } from "../core/materialCatalog.js";
 import { furnitureGroups, sharedFurnitureKey, COLLECTIVE_KEY } from "../core/furnitureGroups.js";
 import { getDishwasherParts } from "../core/dishwasher.js";
 import { moduleBoardThickness, sidePanelLayers } from "../core/boardThickness.js";
@@ -216,7 +216,8 @@ export function collectProjectParts() {
   // ale poza rozkrojem płyt i okleiną (cięte osobno z płyt 4100/2050).
   allParts.push(...getWorktopParts(config).map(p => ({ ...p, furnitureKey: COLLECTIVE_KEY })));
 
-  return allParts;
+  // Fronty lakierowane (MDF) nie mają okleiny - domyślnie żadna krawędź (wybór ręczny w liście dalej działa).
+  return allParts.map(p => (!p.defaultEdges && isLacquerFront(p, config) ? { ...p, defaultEdges: [false, false, false, false] } : p));
 }
 
 export function calculateAllProjectParts() {
