@@ -9,7 +9,7 @@ import { furnitureChoices, filterByChoice } from "../core/furnitureGroups.js";
 import { fmtMm, num, round1 } from "../utils/math.js";
 import { state, getActiveModule } from "../core/state.js";
 import { collectProjectParts, calculateAllProjectParts } from "../engine/cabinet.js";
-import { calculateProjectHardware } from "../engine/hardware.js";
+import { calculateSelectedHardware } from "../engine/hardware.js";
 import { calculateProjectCost } from "../engine/cost.js";
 import { totalEdgeBandingMeters, edgeBandingByDecor, formatEdgeByDecor, EDGE_BANDING_RESERVE, getPartEdges, withEdges, describeEdges } from "../engine/edgeBanding.js";
 import { edgeIconSvg } from "./edgeBandingUi.js";
@@ -28,6 +28,7 @@ import { C } from "../render/drawingPalette.js";
 import { updateSidebar } from "./sidebar.js";
 import { openCsvExport } from "./csvEditor.js";
 import { printHardwareList } from "./hardwareList.js";
+import { furnitureFilterHtml, bindFurnitureFilter, currentExcluded } from "./furnitureFilter.js";
 import { loadSasCatalog, linkLabel, linkPrice, stockLabel } from "../core/sasCatalog.js";
 import { loadHebanCatalog, hardwareHebanRows, hebanLinkLabel, hebanLinkPrice, hebanBasketItems, hebanBasketCsv } from "../core/hebanCatalog.js";
 import { hardwareSasRows, basketItems, basketText, BASKET_BOOKMARKLET } from "../core/sasBasket.js";
@@ -613,15 +614,18 @@ function edgeDecorLine(parts) {
 }
 
 function renderOkucia(el) {
-  const hw = calculateProjectHardware();
-  const edge = totalEdgeBandingMeters(collectProjectParts(), state.project.edgeBanding);
+  const hw = calculateSelectedHardware();
+  const allParts = collectProjectParts();
+  const edgeParts = filterByChoice(allParts, state.project, currentExcluded(allParts));
+  const edge = totalEdgeBandingMeters(edgeParts, state.project.edgeBanding);
   el.innerHTML = `
     <div class="hub-bar">
-      <div><h3>Okucia i okleina</h3><div class="hub-sub">Lista zakupów z całego projektu. Okleina wg wyboru krawędzi z listy formatek (domyślnie dookoła, bez pleców HDF), ${edge.toFixed(1)} mb netto, z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu ${(edge * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb.${edgeDecorLine(collectProjectParts())}</div></div>
+      <div><h3>Okucia i okleina</h3><div class="hub-sub">Lista zakupów z zaznaczonych mebli (domyślnie z całego projektu). Okleina wg wyboru krawędzi z listy formatek (domyślnie dookoła, bez pleców HDF), ${edge.toFixed(1)} mb netto, z ${Math.round(EDGE_BANDING_RESERVE * 100)}% zapasu ${(edge * (1 + EDGE_BANDING_RESERVE)).toFixed(1)} mb.${edgeDecorLine(edgeParts)}</div></div>
       <div class="hub-actions"><button type="button" id="hub-hw-print" class="btn btn-sm">Drukuj listę zakupów</button>
         <button type="button" id="hub-hw-basket" class="btn btn-sm btn-primary" disabled>Do koszyka SAS</button>
         <button type="button" id="hub-hw-heban-csv" class="btn btn-sm" disabled>CSV do koszyka Heban</button></div>
     </div>
+    ${furnitureFilterHtml(allParts)}
     ${hw.length === 0 ? `<p class="hub-empty">Lista zakupów jest pusta.</p>` : `
     <table class="hub-table">
       <thead><tr><th>Pozycja</th><th class="num">Ilość</th><th>J.m.</th><th>W SAS (cena po rabacie, stan)</th><th>W Heban (cena, razem)</th></tr></thead>
@@ -634,6 +638,7 @@ function renderOkucia(el) {
       Zakładkę dodasz raz: przeciągnij ten przycisk na pasek zakładek → <a class="btn btn-sm" id="hub-sas-bookmarklet" href="#" draggable="true">Do koszyka SAS</a>
       · gdy przeciąganie nie działa: <button type="button" class="btn btn-sm" id="hub-sas-bookmarklet-copy">Kopiuj kod zakładki</button> i wklej go jako adres nowej zakładki (Ctrl+Shift+O → Dodaj nową zakładkę, nazwa „Do koszyka SAS”).</div>
     </div>`}`;
+  bindFurnitureFilter(el, allParts, () => renderOkucia(el));
   el.querySelector('#hub-hw-print').addEventListener('click', () => printHardwareList());
   const bm = el.querySelector('#hub-sas-bookmarklet');
   if (bm) {

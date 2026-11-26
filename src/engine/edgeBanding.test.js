@@ -113,3 +113,14 @@ describe("okleina - fronty lakierowane", () => {
     expect(isLacquerFront({ category: "Korpus" }, project)).toBe(false);
   });
 });
+
+describe("okleina - front laminowany w dekorze korpusu", () => {
+  it("front z materiału o nazwie dekoru korpusu liczy się razem z korpusem", () => {
+    const project = { materials: { decors: {} }, pricing: { frontMaterials: [{ id: "b", name: "Egger W1000" }] } };
+    const korpus = { category: "Korpus: Egger W1000", name: "Bok", length: 700, width: 500, qty: 1 };
+    const front = { category: "Front", materialId: "b", name: "Front", length: 700, width: 400, qty: 1 };
+    const r = edgeBandingByDecor([korpus, front], null, project);
+    expect(r).toHaveLength(1);
+    expect(r[0].label).toBe("Egger W1000 · taśma 23 mm");
+  });
+});

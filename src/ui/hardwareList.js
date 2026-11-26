@@ -1,12 +1,12 @@
 // src/ui/hardwareList.js
 // Wydruk listy zakupów (okucia) całego projektu.
-import { calculateProjectHardware } from "../engine/hardware.js";
+import { calculateSelectedHardware } from "../engine/hardware.js";
 import { state } from "../core/state.js";
 import { escapeHtml, openHtmlWindow } from "../utils/dom.js";
 import { showAlert } from "../utils/modal.js";
 
 export function printHardwareList() {
-  const projectHardware = calculateProjectHardware();
+  const projectHardware = calculateSelectedHardware();
     if (projectHardware.length === 0) {
         showAlert("Lista zakupów jest pusta.");
         return;

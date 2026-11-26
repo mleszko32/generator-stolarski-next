@@ -116,6 +116,20 @@ export function filterByChoice(parts, project, excluded = []) {
   return parts.filter((p) => !skip.has(choiceOf(p.furnitureKey || COLLECTIVE_KEY)));
 }
 
+// Kopia projektu tylko z szafkami i panelami z zaznaczonych pozycji listy wyboru (do listy okuć);
+// bez odznaczeń zwraca ten sam obiekt. Odznaczone klucze, których już nie ma, nic nie zmieniają.
+export function narrowProjectByChoice(project, excluded = []) {
+  if (!excluded.length) return project;
+  const skip = new Set(excluded);
+  const f = furnitureGroups(project);
+  const choiceOf = choiceKeyMap(project);
+  return {
+    ...project,
+    modules: (project.modules || []).filter((m) => !skip.has(choiceOf(f.moduleKey.get(m.id)))),
+    sidePanels: (project.sidePanels || []).filter((p) => !skip.has(choiceOf(f.panelKey.get(p.id)))),
+  };
+}
+
 // Odznaczone pozycje zapamiętane w projekcie - wspólne dla listy formatek i planu rozkroju
 // (wcześniej fc2Export.excludedFurniture).
 export function getExcludedChoices(project) {

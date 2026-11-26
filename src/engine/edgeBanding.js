@@ -83,11 +83,16 @@ export function totalEdgeBandingMeters(parts, rules = null) {
 }
 
 // Dekor do okleiny: sam dekor bez kategorii („Korpus: U702” i „Szuflada: U702” -> „U702”), żeby ten sam
-// kolor w korpusie, szufladach i plecach był jedną pozycją. Fronty zostają „Front: <materiał>”,
-// kategorie bez wybranego dekoru - „bez dekoru”.
+// kolor w korpusie, szufladach i plecach był jedną pozycją. Front laminowany liczy się pod nazwą materiału (ten sam dekor co korpus = jedna pozycja),
+// kategorie bez wybranego dekoru - „bez dekoru”. Front liczy się pod nazwą swojego materiału.
 export function edgeDecorName(part, project = null) {
+  if (part.category === 'Front') {
+    // front laminowany: nazwa materiału z cennika (bez „Front:” i płyty), więc ten sam dekor co korpus = jedna pozycja
+    const list = (project && project.pricing && project.pricing.frontMaterials) || [];
+    const m = list.find((x) => x.id === part.materialId) || list[0];
+    return (m && String(m.name || '').trim()) || 'Front';
+  }
   const label = partMaterialLabel(part, project);
-  if (part.category === 'Front') return label;
   const i = label.indexOf(': ');
   return i >= 0 ? label.slice(i + 2) : 'bez dekoru';
 }

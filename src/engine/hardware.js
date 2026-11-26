@@ -10,6 +10,7 @@ import { getSlopeDrawerHardware, getSlopeFronts, getSlopeJoin } from "../core/sl
 import { edgeBandingByDecor, EDGE_BANDING_RESERVE } from "./edgeBanding.js";
 import { recalculateAllLayouts } from "../core/layout.js";
 import { calculateAllProjectParts } from "./cabinet.js";
+import { getExcludedChoices, narrowProjectByChoice } from "../core/furnitureGroups.js";
 import { getCabinetPanels } from "./cabinetDrillings.js";
 import { getCornerPanels } from "./cornerDrillings.js";
 import { getSlopePanels } from "./slopeDrillings.js";
@@ -21,6 +22,20 @@ import { hangerHardware } from "../core/hanger.js";
 import { moduleBoardThickness } from "../core/boardThickness.js";
 import { isFlap, flapHardware, frontThickness } from "../core/liftFlap.js";
 import { collectDrawers, innerFrontPurchases, profileKerf } from "../core/drawerAssembly.js";
+
+// Lista okuć tylko z zaznaczonych mebli (project.partsSelection - ten sam wybór co w liście formatek):
+// liczy od nowa na kopii projektu, żeby zawiasy między szafkami, cokół i okleina wyszły jak dla tego zakresu.
+export function calculateSelectedHardware() {
+  const full = state.project;
+  const narrowed = narrowProjectByChoice(full, getExcludedChoices(full));
+  if (narrowed === full) return calculateProjectHardware();
+  state.project = narrowed;
+  try {
+    return calculateProjectHardware();
+  } finally {
+    state.project = full;
+  }
+}
 
 export function calculateProjectHardware() {
   recalculateAllLayouts();

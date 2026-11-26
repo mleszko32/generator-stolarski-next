@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { commonNamePrefix, furnitureGroups, sharedFurnitureKey, aggregateByFurniture, furnitureChoices, filterByChoice, getExcludedChoices, COLLECTIVE_KEY, UNGROUPED_KEY } from "./furnitureGroups.js";
+import { commonNamePrefix, furnitureGroups, sharedFurnitureKey, aggregateByFurniture, furnitureChoices, filterByChoice, getExcludedChoices, narrowProjectByChoice, COLLECTIVE_KEY, UNGROUPED_KEY } from "./furnitureGroups.js";
 
 const project = {
   modules: [
@@ -106,5 +106,14 @@ describe("nazwa grupy", () => {
   it("nazwa nadana przez użytkownika wygrywa z przedrostkiem", () => {
     const p = { ...project, groups: [{ id: "g1", name: "Szafa przy łóżku" }] };
     expect(furnitureGroups(p).groups[0].label).toBe("Szafa przy łóżku");
+  });
+});
+
+describe("narrowProjectByChoice", () => {
+  it("bez odznaczeń zwraca ten sam projekt, z odznaczoną grupą zostawia resztę szafek", () => {
+    expect(narrowProjectByChoice(project, [])).toBe(project);
+    const g1 = furnitureGroups(project).groups.find((g) => g.grouped && g.key === furnitureGroups(project).moduleKey.get("a1"));
+    const n = narrowProjectByChoice(project, [g1.key]);
+    expect(n.modules.map((m) => m.id)).toEqual(["b1", "b2", "c1"]);
   });
 });
