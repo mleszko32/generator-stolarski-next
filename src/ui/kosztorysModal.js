@@ -19,6 +19,7 @@ import { loadSasCatalog, resetSasCatalog, parseSasCatalog, sasLabel, sasFromText
 import { hardwareSasRows } from "../core/sasBasket.js";
 import { saveSasCatalogToCloud, saveHebanCatalogToCloud } from "../core/storage.js";
 import { loadHebanCatalog, resetHebanCatalog, parseHebanCatalog, hebanLabel, hebanFromText, hebanByCode, hebanPricePerM2, hebanIsBoard, hebanSuggest, hebanLinkFromRows, hebanRowsFromLink, hebanLinkPrice, hebanLinkLabel, hardwareHebanRows } from "../core/hebanCatalog.js";
+import { attachCatalogSuggest } from "./catalogSuggest.js";
 import { BLUM_COLORS, drawerOptions, parseDrawerKit } from "../core/blumDrawer.js";
 import { pickBoard, categoryDecor, boardOffers } from "../core/boardMatch.js";
 import { groupHardware } from "../core/costGroups.js";
@@ -132,8 +133,6 @@ export function mountKosztorys(root) {
                     </div>
                 </details>
             </div>
-            <datalist id="kosztorys-sas-all"></datalist><datalist id="kosztorys-sas-boards"></datalist>
-            <datalist id="kosztorys-heban-all"></datalist><datalist id="kosztorys-heban-boards"></datalist>
             ${sec('plyty', 'Płyty i cięcie', `
                 <table class="cost-table kz-table">
                     <thead><tr><th>Materiał</th><th>Źródło</th><th class="num">Ilość</th><th class="num">Cena</th><th class="num">Koszt</th><th></th></tr></thead>
@@ -565,9 +564,8 @@ export function mountKosztorys(root) {
 
     // Pole wyszukiwania w katalogu SAS (core/sasCatalog.js) przy płycie / okuciu. Powiązanie w pricing.sas.
     function sasFieldHtml(kind, key) {
-        const list = kind === 'materials' ? 'kosztorys-sas-boards' : 'kosztorys-sas-all';
         const linked = ((pricing.sas || {})[kind] || {})[key] || '';
-        return `<div><input type="text" class="input kosztorys-sas" list="${list}" data-kind="${kind}" data-key="${escapeHtml(key)}" data-linked="${escapeHtml(linked)}" value="${escapeHtml(linked)}" placeholder="Szukaj w bazie SAS…"></div>`;
+        return `<div><input type="text" class="input kosztorys-sas" data-kind="${kind}" data-key="${escapeHtml(key)}" data-linked="${escapeHtml(linked)}" value="${escapeHtml(linked)}" placeholder="Szukaj w bazie SAS…"></div>`;
     }
 
     let sasReady = null;
@@ -608,15 +606,13 @@ export function mountKosztorys(root) {
         if (!cat) { showAlert('To nie jest plik katalogu Heban (hebanCatalog.json ze skryptu scripts/heban/buduj.js).'); return; }
         if (!(await saveHebanCatalogToCloud(cat))) return;
         resetHebanCatalog();
+        hebanReady = null;
         showHebanStatus(cat);
         showAlert(`✅ Wgrano katalog Heban: ${cat.rows.length} pozycji.`);
     });
     function ensureSasLists() {
         if (!sasReady) sasReady = loadSasCatalog().then(cat => {
             if (!cat.rows.length) sasReady = null; // spróbuj ponownie po zalogowaniu / wgraniu
-            const opts = (rows) => rows.map(r => `<option value="${escapeHtml(sasLabel(r))}">`).join('');
-            modal.querySelector('#kosztorys-sas-all').innerHTML = opts(cat.rows);
-            modal.querySelector('#kosztorys-sas-boards').innerHTML = opts(cat.rows.filter(r => SAS_BOARD_GROUPS.includes(r[4])));
             return cat;
         });
         return sasReady;
@@ -630,7 +626,8 @@ export function mountKosztorys(root) {
             if (list) f.value = linkLabel(list);
         }));
         fields.forEach(input => {
-            input.addEventListener('focus', ensureSasLists, { once: true });
+            attachCatalogSuggest(input, () => ensureSasLists().then(cat => input.dataset.kind === 'materials'
+                ? cat.rows.filter(r => SAS_BOARD_GROUPS.includes(r[4])) : cat.rows), sasLabel);
             input.addEventListener('change', async () => {
                 const cat = await ensureSasLists();
                 const { kind, key } = input.dataset;
@@ -656,18 +653,14 @@ export function mountKosztorys(root) {
     // --- Heban: pola wyszukiwania przy płytach i okuciach, dobór okuć, porównanie z SAS ---
     // Powiązanie w pricing.heban = { materials: { kategoria: kod }, hardware: { nazwa: „kod×ilość|kod×ilość” } }.
     function hebanFieldHtml(kind, key) {
-        const list = kind === 'materials' ? 'kosztorys-heban-boards' : 'kosztorys-heban-all';
         const linked = ((pricing.heban || {})[kind] || {})[key] || '';
-        return `<div><input type="text" class="input kosztorys-heban" list="${list}" data-kind="${kind}" data-key="${escapeHtml(key)}" data-linked="${escapeHtml(linked)}" value="${escapeHtml(linked)}" placeholder="Szukaj w bazie Heban…"></div>`;
+        return `<div><input type="text" class="input kosztorys-heban" data-kind="${kind}" data-key="${escapeHtml(key)}" data-linked="${escapeHtml(linked)}" value="${escapeHtml(linked)}" placeholder="Szukaj w bazie Heban…"></div>`;
     }
 
     let hebanReady = null;
     function ensureHebanLists() {
         if (!hebanReady) hebanReady = loadHebanCatalog().then(cat => {
             if (!cat.rows.length) hebanReady = null; // spróbuj ponownie po zalogowaniu / wgraniu
-            const opts = (rows) => rows.map(r => `<option value="${escapeHtml(hebanLabel(r))}">`).join('');
-            modal.querySelector('#kosztorys-heban-all').innerHTML = opts(cat.rows);
-            modal.querySelector('#kosztorys-heban-boards').innerHTML = opts(cat.rows.filter(hebanIsBoard));
             return cat;
         });
         return hebanReady;
@@ -687,7 +680,8 @@ export function mountKosztorys(root) {
             if (list) f.value = hebanLinkLabel(list);
         }));
         fields.forEach(input => {
-            input.addEventListener('focus', ensureHebanLists, { once: true });
+            attachCatalogSuggest(input, () => ensureHebanLists().then(cat => input.dataset.kind === 'materials'
+                ? cat.rows.filter(hebanIsBoard) : cat.rows), hebanLabel);
             input.addEventListener('change', async () => {
                 const cat = await ensureHebanLists();
                 const { kind, key } = input.dataset;

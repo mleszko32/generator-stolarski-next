@@ -310,8 +310,9 @@ export const HELP_SECTIONS = [
       „Front: …” to materiały frontów z cennika frontów; dodatkowy przycisk ⚙ przy nich pokazuje nazwę materiału, kolor
       RAL / NCS, płytę formatek i przypisanie do frontów dolnych / górnych. Dobór cen wycenia front płytą z nazwy (np. „H1386 ST40 18mm”) albo z pola „Płyta formatek”; front
       lakierowany to sama płyta MDF (W908), a lakierowanie liczysz w „Lakierni”.</p>
-      <p>Pole <b>Szukaj w bazie SAS</b> (pod ołówkiem przy płycie i okuciu) przeszukuje cały asortyment SAS (indeks albo
-      fragment nazwy) i wstawia cenę po Twoim rabacie, brutto. Przy płytach liczy cenę za m² z ceny arkusza.</p>
+      <p>Pole <b>Szukaj w bazie SAS</b> (pod ołówkiem przy płycie i okuciu) przeszukuje cały asortyment SAS. Wpisz słowa
+      w dowolnej kolejności, np. „biała 16” (indeks i fragmenty nazwy; odmiana i polskie znaki nie mają znaczenia),
+      i wybierz pozycję z listy myszą albo strzałkami i Enter - program wstawia cenę po Twoim rabacie, brutto. Przy płytach liczy cenę za m² z ceny arkusza.</p>
       <p><b>Dobierz ceny z hurtowni</b> (nad tabelą płyt) wpisuje ceny za jednym kliknięciem. Płyty bierze z hurtowni, która ma
       dany dekor: Egger, Woodeco i Kronospan z SAS, Swiss Krono z Hebanu (gdy tam go nie ma - z drugiej hurtowni; dekor bez
       producenta - z tańszej). Dopasowuje kod dekoru, grubość, strukturę i rodzaj płyty (HDF / MDF), pomija II gatunek, płyty
