@@ -95,3 +95,16 @@ describe("frontMaterialLabel - rozróżnialne nazwy w listach wyboru", () => {
     expect(frontMaterialLabel(list[4], list)).toBe("Standard");
   });
 });
+
+describe("podpowiedzi w legendzie", () => {
+  it("„biała 16” znajduje płyty Swiss Krono z grubością rozpoznawaną przez dobór płyty", async () => {
+    const { legendMaterialSuggestions } = await import("./materialCatalog.js");
+    const { searchCatalog } = await import("./catalogSearch.js");
+    const { decorThickness } = await import("./boardThickness.js");
+    const rows = legendMaterialSuggestions({}).map((l) => [l, "", "", 1]);
+    const found = searchCatalog(rows, "biała 16", 500).rows.map((r) => r[0]);
+    const label = "Swiss Krono U511 SM 16mm Biały 511";
+    expect(found).toContain(label);
+    expect(decorThickness(label)).toBe(16);
+  });
+});

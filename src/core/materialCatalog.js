@@ -168,6 +168,14 @@ export function frontMaterialSuggestions(project) {
   return [...new Set([...own, ...lacquerSuggestions().map((l) => `Lakier ${l}`), ...catalogLabels(project)])];
 }
 
+// Pole „Zamień w całym projekcie na” w legendzie 3D: podpowiedzi frontów + płyty Swiss Krono z grubością w nazwie
+// („Swiss Krono U511 SM 16mm Biały 511”) - grubość przechodzi na szafkę i na dobór płyty w hurtowni.
+const SWISS_KRONO_THICK = [16, 18].flatMap((th) => SWISS_KRONO_DECORS.map((d) => `Swiss Krono ${d.code} ${d.surface} ${th}mm ${d.name}`));
+
+export function legendMaterialSuggestions(project) {
+  return [...new Set([...frontMaterialSuggestions(project), ...SWISS_KRONO_THICK])];
+}
+
 // Nazwa materiału frontu do list wyboru: „Lakier · NCS S 2005-Y40R”. Gdy kilka materiałów ma identyczną nazwę i kolor
 // (albo żadnego koloru), dopisuje numer pozycji na liście, żeby dało się je rozróżnić.
 export function frontMaterialLabel(mat, list = []) {

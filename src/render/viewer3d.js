@@ -47,7 +47,7 @@ import { projectDecorLegend, materialPaletteMap, horizontalPanelType } from '../
 import { getDecorPhoto, setDecorPhoto, photoFileToDataUrl } from './decorTextures.js';
 import { saveDecorTextureToCloud, deleteDecorTextureFromCloud } from '../core/storage.js';
 import { replaceMaterial } from '../core/materialReplace.js';
-import { frontMaterialSuggestions } from '../core/materialCatalog.js';
+import { legendMaterialSuggestions } from '../core/materialCatalog.js';
 import { attachCatalogSuggest } from '../ui/catalogSuggest.js';
 import { escapeHtml } from '../utils/dom.js';
 
@@ -1560,7 +1560,7 @@ function renderDecorLegend() {
   const replaceInput = decorLegendEl.querySelector('.decor-legend-replace-input');
   if (replaceInput) {
     // wiersze jak w katalogu hurtowni: [kod, nazwa, jedn., cena] - tu sama nazwa, kolejność listy zostaje
-    const rows = frontMaterialSuggestions(state.project).map(l => [l, '', '', 1]);
+    const rows = legendMaterialSuggestions(state.project).map(l => [l, '', '', 1]);
     attachCatalogSuggest(replaceInput, async () => rows, r => r[0], { free: true });
   }
 }
