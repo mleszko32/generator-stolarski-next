@@ -48,6 +48,7 @@ import { getDecorPhoto, setDecorPhoto, photoFileToDataUrl } from './decorTexture
 import { saveDecorTextureToCloud, deleteDecorTextureFromCloud } from '../core/storage.js';
 import { replaceMaterial } from '../core/materialReplace.js';
 import { frontMaterialSuggestions } from '../core/materialCatalog.js';
+import { attachCatalogSuggest } from '../ui/catalogSuggest.js';
 import { escapeHtml } from '../utils/dom.js';
 
 let alignMode = { active: false, sourceMod: null, sourceEl: null, banner: null };
@@ -1552,11 +1553,16 @@ function renderDecorLegend() {
     const color = all ? palette.get(it.key) : (it.color ?? defaults[it.group]);
     const active = highlightKey === it.key ? ' is-active' : '';
     html += `<div class="decor-legend-row${active}" data-key="${escapeHtml(it.key)}" role="button" tabindex="0"><span class="decor-legend-swatch" style="background:${hex(color)}"></span>${escapeHtml(it.label)}</div>`;
-    if (active) html += `<div class="decor-legend-replace"><label class="fs-xs">Zamień w całym projekcie na:</label><input type="text" class="input decor-legend-replace-input" list="decor-legend-catalog" placeholder="wpisz albo wybierz z listy" autocomplete="off"></div>`;
+    if (active) html += `<div class="decor-legend-replace"><label class="fs-xs">Zamień w całym projekcie na:</label><input type="text" class="input decor-legend-replace-input" placeholder="wpisz albo wybierz z listy" autocomplete="off"></div>`;
     if (active && !it.key.startsWith('~')) html += decorPhotoHtml(it.label);
   });
-  if (highlightKey) html += `<datalist id="decor-legend-catalog">${frontMaterialSuggestions(state.project).map(l => `<option value="${escapeHtml(l)}"></option>`).join('')}</datalist>`;
   decorLegendEl.innerHTML = html;
+  const replaceInput = decorLegendEl.querySelector('.decor-legend-replace-input');
+  if (replaceInput) {
+    // wiersze jak w katalogu hurtowni: [kod, nazwa, jedn., cena] - tu sama nazwa, kolejność listy zostaje
+    const rows = frontMaterialSuggestions(state.project).map(l => [l, '', '', 1]);
+    attachCatalogSuggest(replaceInput, async () => rows, r => r[0], { free: true });
+  }
 }
 
 export function update3D() {

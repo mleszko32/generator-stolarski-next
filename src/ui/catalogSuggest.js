@@ -6,7 +6,8 @@
 import { searchCatalog } from "../core/catalogSearch.js";
 import { escapeHtml } from "../utils/dom.js";
 
-export function attachCatalogSuggest(input, getRows, labelFn) {
+// free = pole przyjmuje też własny tekst: pusta pokazuje całą listę, a Enter wybiera tylko pozycję wskazaną strzałkami.
+export function attachCatalogSuggest(input, getRows, labelFn, { free = false } = {}) {
   let box = null, items = [], active = 0;
   input.setAttribute("autocomplete", "off");
 
@@ -22,7 +23,7 @@ export function attachCatalogSuggest(input, getRows, labelFn) {
   function highlight(i) {
     active = (i + items.length) % items.length;
     [...box.querySelectorAll(".suggest-item")].forEach((el, n) => el.classList.toggle("active", n === active));
-    box.querySelector(".suggest-item.active").scrollIntoView({ block: "nearest" });
+    box.querySelector(".suggest-item.active")?.scrollIntoView({ block: "nearest" });
   }
 
   function choose(i) {
@@ -50,9 +51,10 @@ export function attachCatalogSuggest(input, getRows, labelFn) {
     const rows = await getRows();
     // w czasie ładowania katalogu tekst mógł się zmienić albo pole stracić fokus
     if (query !== input.value || document.activeElement !== input) return;
-    const found = searchCatalog(rows, query);
+    const all = free && !query.trim();
+    const found = all ? { rows: rows.slice(0, 100), total: rows.length } : searchCatalog(rows, query);
     items = found.rows;
-    if (!query.trim()) { close(); return; }
+    if (!all && !query.trim()) { close(); return; }
     if (!box) {
       box = document.createElement("div");
       box.className = "suggest-box";
@@ -70,10 +72,11 @@ export function attachCatalogSuggest(input, getRows, labelFn) {
       : `<div class="suggest-note">${rows.length ? "Brak pozycji w katalogu." : "Katalog niedostępny (zaloguj się albo wgraj plik)."}</div>`;
     place();
     box.scrollTop = 0;
-    if (items.length) highlight(0);
+    active = -1;
+    if (items.length && !free) highlight(0);
   }
 
-  input.addEventListener("focus", () => { getRows(); input.select(); });
+  input.addEventListener("focus", () => { input.select(); if (free) update(); else getRows(); });
   input.addEventListener("input", update);
   input.addEventListener("blur", close);
   input.addEventListener("keydown", (e) => {
@@ -81,8 +84,8 @@ export function attachCatalogSuggest(input, getRows, labelFn) {
     if (e.key === "Escape") close();
     else if (!items.length) return;
     else if (e.key === "ArrowDown") highlight(active + 1);
-    else if (e.key === "ArrowUp") highlight(active - 1);
-    else if (e.key === "Enter") choose(active);
+    else if (e.key === "ArrowUp") highlight(active < 0 ? -1 : active - 1);
+    else if (e.key === "Enter" && active >= 0) choose(active);
     else return;
     e.preventDefault();
     e.stopPropagation(); // Esc zamyka listę, nie całe okno
