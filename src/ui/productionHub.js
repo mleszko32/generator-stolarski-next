@@ -16,7 +16,7 @@ import { edgeIconSvg } from "./edgeBandingUi.js";
 import { scheduleCheckpoint } from "../core/history.js";
 import { catalogLabels, addCatalogDecor, partMaterialLabel, DECOR_CATEGORIES, baseCategory } from "../core/materialCatalog.js";
 import { getCornerDepths, getWorldFootprint } from "../core/layout.js";
-import { update3D, captureViewerSnapshot, captureModuleSnapshot } from "../render/viewer3d.js";
+import { update3D, captureViewerSnapshot, captureModuleSnapshot, exitIsolation } from "../render/viewer3d.js";
 import { buildOfferHtml, getOfferSettings } from "../core/offer.js";
 import { initPropertiesPanel } from "./properties.js";
 import { mountCutPlan } from "./cutPlanModal.js";
@@ -794,6 +794,7 @@ export function closeProductionHub() {
 }
 
 export function openProductionHub(section = 'formatki') {
+  exitIsolation(); // miniatury i obraz do oferty mają pokazywać cały projekt
   document.getElementById('production-hub')?.remove();
   if (escHandler) document.removeEventListener('keydown', escHandler);
 

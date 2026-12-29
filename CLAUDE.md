@@ -191,6 +191,8 @@ Formatki są deduplikowane/sumowane po kluczu `category_name_length_width`.
     Aktywna szafka (`isActiveModule` w `addBox`) ma płyty podbarwione na niebiesko i mocne krawędzie, reszta
     zaznaczenia jasne krawędzie. Geometrie płyt/otworów, okucia i etykiety są współdzielone z cache (`userData.shared` —
     `disposeObject` ich nie zwalnia); nie modyfikuj geometrii siatki po `addBox`.
+  - Przycisk „Tylko ta szafka” (`core/isolation.js`, czyste, z testami): `update3D()` usuwa ze sceny resztę elementów i
+    chowa pokój, bez przeciągania / strzałek / R; widok nie zapisuje się w projekcie.
   - `cornerCabinet3d.js` — `renderCornerCabinet(mod, isActive, th, parentGroup)`.
   - `measureTool.js` — miarka; scenę/kamerę/raycaster dostaje raz przez `initMeasureTool()`.
   - `dimensions3d.js` — przycisk „Wymiary”: rysuje odcinki z czystego `core/dimensions3d.js` (`computeDimensions`:

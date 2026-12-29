@@ -32,6 +32,7 @@ import { buildSnapGuides } from './snapGuides.js';
 import { VIEW_DIRS, frameBox, flyCamera } from './cameraViews.js';
 import { moveSelectionOf } from '../core/alignCommands.js';
 import { clickSelection, groupMembers, pickedSelection } from '../core/groupSelection.js';
+import { isolationSet, nextIsolation } from '../core/isolation.js';
 import { refreshModuleInfoCard } from '../ui/moduleInfoPanel.js';
 import { initPropertiesPanel } from '../ui/properties.js';
 import { mats, disposeObject, createLabelSprite, addBox, addHole, addHardware, addHangerHole, addHangerPin, addLegsAndPlinth, isXrayMode, setXrayMode, colorMode, setColorMode, setMaterialPalette, highlightKey, setHighlightKey } from './meshBuilders.js';
@@ -113,9 +114,46 @@ export function getScreenMoveDirs() {
   return { right, forward };
 }
 
+// Tryb „Tylko ta szafka” (core/isolation.js): pokazywane elementy albo null. Sam widok -
+// nie zapisuje się w projekcie, a w trybie nic nie da się przeciągnąć ani przesunąć strzałkami.
+let isolation = null;
+let isolationCamera = null; // kamera sprzed wejścia w tryb
+let isolationBtn = null;
+
+export function isIsolated() {
+  return !!isolation;
+}
+
+function paintIsolationButton() {
+  if (!isolationBtn) return;
+  isolationBtn.innerHTML = isolation
+    ? '<i class="ti ti-arrow-back-up" aria-hidden="true"></i> Wróć do całości'
+    : '<i class="ti ti-focus-2" aria-hidden="true"></i> Tylko ta szafka';
+  isolationBtn.classList.toggle('active', !!isolation);
+}
+
+function enterIsolation() {
+  const set = isolationSet(state);
+  if (!set) { showAlert('Najpierw kliknij szafkę, którą chcesz obejrzeć.'); return; }
+  isolation = set;
+  isolationCamera = { position: camera.position.clone(), target: controls.target.clone() };
+  paintIsolationButton();
+  update3D();
+  setCameraView('iso');
+}
+
+export function exitIsolation() {
+  if (!isolation) return;
+  isolation = null;
+  paintIsolationButton();
+  update3D();
+  if (isolationCamera) flyCamera(camera, controls, isolationCamera.position, isolationCamera.target, () => requestRender(600));
+  isolationCamera = null;
+}
+
 // Obrys do kadrowania: zaznaczenie (onlySelection) albo wszystkie szafki i boki; pusty projekt = pokój.
 function sceneBounds(onlySelection) {
-  const sel = onlySelection ? moveSelectionOf(state) : null;
+  const sel = isolation || (onlySelection ? moveSelectionOf(state) : null);
   const boxes = [
     ...state.project.modules.filter(m => !sel || sel.moduleIds.has(m.id)).map(getModuleBox),
     ...(state.project.sidePanels || []).filter(p => !sel || sel.panelIds.has(p.id)).map(getSidePanelBox),
@@ -151,7 +189,14 @@ function rebuildDimensions() {
     dimsGroup.remove(old);
     disposeObject(old);
   }
-  if (showDims) buildDimensionGroup(computeDimensions(state.project, state.activeModuleId), dimsGroup);
+  if (!showDims) return;
+  // w trybie „Tylko ta szafka” wymiary liczą się z samych pokazywanych elementów
+  const project = !isolation ? state.project : {
+    ...state.project,
+    modules: state.project.modules.filter((m) => isolation.moduleIds.has(m.id)),
+    sidePanels: (state.project.sidePanels || []).filter((p) => isolation.panelIds.has(p.id)),
+  };
+  buildDimensionGroup(computeDimensions(project, state.activeModuleId), dimsGroup);
 }
 
 // Odczyt stanu przycisku "Ukryj/Pokaż fronty zewn." dla ui/interiorEditor.js -
@@ -458,7 +503,8 @@ export function init3DViewer() {
 
   renderer.domElement.addEventListener('pointerdown', (e) => {
       pointerDownPos.set(e.clientX, e.clientY);
-      if (alignMode.active || isMeasureActive()) return;
+      // „Tylko ta szafka”: bez przeciągania - lewy przycisk obraca widok (klik w handle3DClick).
+      if (alignMode.active || isMeasureActive() || isolation) return;
 
       const rect = renderer.domElement.getBoundingClientRect();
       mouse.x = ((e.clientX - rect.left) / rect.width) * 2 - 1;
@@ -1039,6 +1085,19 @@ export function init3DViewer() {
   toggleMeasureBtn.onclick = () => toggleMeasureMode();
   setMeasureButton(toggleMeasureBtn);
 
+  isolationBtn = document.createElement('button');
+  isolationBtn.type = 'button';
+  isolationBtn.className = 'btn view-btn';
+  isolationBtn.title = 'Pokazuje samą zaznaczoną szafkę (kilka po Shift/Ctrl) bez ryzyka przesunięcia; Esc wraca';
+  isolationBtn.onclick = () => (isolation ? exitIsolation() : enterIsolation());
+  paintIsolationButton();
+  window.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !isolation || e.defaultPrevented) return;
+      const tag = document.activeElement?.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.querySelector('.modal-overlay, .hub-overlay')) return;
+      exitIsolation();
+  });
+
   const toggleDimsBtn = document.createElement('button');
   toggleDimsBtn.innerHTML = '<i class="ti ti-ruler-2" aria-hidden="true"></i> Wymiary';
   toggleDimsBtn.title = 'Łańcuchy wymiarów wzdłuż ścian i wymiary zaznaczonej szafki';
@@ -1061,7 +1120,7 @@ export function init3DViewer() {
       try { localStorage.setItem('viewerShowLabels', showLabels ? '1' : '0'); } catch (e) {}
       toggleLabelsBtn.innerHTML = labelsBtnHtml(showLabels);
       toggleLabelsBtn.classList.toggle('active', showLabels);
-      if (labelsGroup) labelsGroup.visible = showLabels;
+      if (labelsGroup) labelsGroup.visible = showLabels && !isolation;
       requestRender();
   };
 
@@ -1080,6 +1139,7 @@ export function init3DViewer() {
       viewsBox.appendChild(b);
   });
   uiOverlay.appendChild(viewsBox);
+  uiOverlay.appendChild(isolationBtn);
   uiOverlay.appendChild(toggleBtn);
   uiOverlay.appendChild(colorModeBtn);
   uiOverlay.appendChild(toggleFrontsBtn);
@@ -1347,6 +1407,21 @@ function handle3DClick(event) {
       }
   }
 
+  // „Tylko ta szafka”: klik tylko zmienia aktywny element spośród pokazanych - zaznaczenie
+  // zostaje, a klik w tło niczego nie odznacza.
+  if (isolation && !alignMode.active) {
+      if (!validHit) return;
+      const moduleId = data.moduleId || null;
+      const panelId = moduleId ? null : data.sidePanelId;
+      if (moduleId === state.activeModuleId && panelId === (state.activeSidePanelId || null)) return;
+      state.activeModuleId = moduleId;
+      state.activeSidePanelId = panelId;
+      updateSidebar();
+      initPropertiesPanel();
+      update3D();
+      return;
+  }
+
   if (!validHit) {
       if (!event.shiftKey) {
           state.activeModuleId = null;
@@ -1575,6 +1650,16 @@ export function update3D() {
   if (container && container.clientWidth === 0) { sceneDirty = true; return; }
   sceneDirty = false;
   renderDecorLegend();
+  let isolationMoved = false;   // w trybie „Tylko ta szafka” wybrano inny element
+  if (isolation) {
+      const next = nextIsolation(isolation, state);
+      isolationMoved = !!next && [...next.moduleIds, ...next.panelIds].some((id) => !isolation.moduleIds.has(id) && !isolation.panelIds.has(id));
+      isolation = next;
+      if (!next) { isolationCamera = null; paintIsolationButton(); }
+  }
+  if (roomGroup) roomGroup.visible = !isolation;
+  // z bliska etykieta zasłaniałaby szafkę - nazwa jest w prawym panelu
+  if (labelsGroup) labelsGroup.visible = showLabels && !isolation;
 
   while (cabinetGroup.children.length > 0) {
       const old = cabinetGroup.children[0];
@@ -2048,7 +2133,7 @@ export function update3D() {
   // uwzględnia narożnik jako legA×legB), więc pozycja środka i wysokość górnej
   // krawędzi liczą się tu tym samym, jednym wzorem dla każdej szafki.
   if (labelsGroup) {
-      state.project.modules.forEach(mod => {
+      state.project.modules.filter(m => !isolation || isolation.moduleIds.has(m.id)).forEach(mod => {
           const { worldW, worldD } = getWorldFootprint(mod);
           const centerX = (parseFloat(mod.position.x) || 0) + worldW / 2;
           const centerZ = (parseFloat(mod.position.z) || 0) + worldD / 2;
@@ -2131,9 +2216,21 @@ export function update3D() {
       });
   }
 
+  // „Tylko ta szafka”: reszta wypada ze sceny (nie samo .visible - raycast i miarka
+  // trafiają też w niewidoczne bryły).
+  if (isolation) {
+      cabinetGroup.children.slice().forEach((g) => {
+          const { moduleId, sidePanelId, type } = g.userData || {};
+          if (type !== 'plinth' && (isolation.moduleIds.has(moduleId) || isolation.panelIds.has(sidePanelId))) return;
+          cabinetGroup.remove(g);
+          disposeObject(g);
+      });
+  }
+
   // Macierze świata nowych brył od razu, nie dopiero przy najbliższej klatce: raycast
   // (kliknięcie tuż po przebudowie w pointerdown, miarka) czyta matrixWorld, a klatka
   // nie zawsze zdąży się narysować między pointerdown i pointerup.
   cabinetGroup.updateMatrixWorld(true);
   if (labelsGroup) labelsGroup.updateMatrixWorld(true);
+  if (isolationMoved) setCameraView('selection');
 }

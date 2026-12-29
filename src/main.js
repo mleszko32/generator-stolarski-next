@@ -4,7 +4,7 @@ import "./styles/global.css";
 import { initLayout } from "./ui/layout.js"; 
 import { initPropertiesPanel } from "./ui/properties.js";
 import { updateSidebar } from "./ui/sidebar.js";
-import { init3DViewer, update3D, updateRoom, getScreenMoveDirs } from "./render/viewer3d.js";
+import { init3DViewer, update3D, updateRoom, getScreenMoveDirs, isIsolated } from "./render/viewer3d.js";
 import { moveSelectionOf, moveSelection } from "./core/alignCommands.js";
 import { openProductionHub, closeProductionHub } from "./ui/productionHub.js";
 import { state, ensureRoomDefaults, ensurePricingDefaults, ensureSidePanelsDefaults, getActiveModule } from "./core/state.js";
@@ -98,7 +98,7 @@ window.addEventListener('keydown', (e) => {
   if (isOverlayOpen()) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
-  if (e.key.toLowerCase() !== 'r') return;
+  if (e.key.toLowerCase() !== 'r' || isIsolated()) return;
 
   const mod = getActiveModule();
   if (!mod) return;
@@ -117,7 +117,7 @@ const MOVE_KEYS = { ArrowLeft: ['right', -1], ArrowRight: ['right', 1], ArrowUp:
 window.addEventListener('keydown', (e) => {
   const key = MOVE_KEYS[e.key];
   if (!key || e.ctrlKey || e.metaKey || e.altKey) return;
-  if (isOverlayOpen()) return;
+  if (isOverlayOpen() || isIsolated()) return;
   const tag = document.activeElement?.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || document.activeElement?.isContentEditable) return;
   const dirs = getScreenMoveDirs();
