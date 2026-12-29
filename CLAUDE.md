@@ -355,6 +355,11 @@ góra/dół. Symbole w `project.fc2Export` (kategoria, fronty po `Front:<materia
 wspólnym `groupId` + boki o tym samym przedrostku nazwy, nazwa = wspólny przedrostek nazw, np. „S.6.2”; `furnitureKey`
 nadaje `collectProjectParts`; grupy z blendami/bokami: zaznaczenie Shift/Ctrl `state.selectedModules` + `state.selectedSidePanels`, logika `core/groupSelection.js` (Shift/Ctrl + klik w szafkę z grupy aktywnej szafki dobiera ją do wspólnej edycji: `state.editPicks`, `activePicks`, `editTargets`), przyciski `ui/groupButtons.js`, nazwy grup w `project.groups` [{id, name}]), opis w FC2/SAS = `fc2Description(numer, nazwa, nazwaMebla)` — numer „M1…” z `furnitureCodes`, legenda `furnitureLegend` nad tabelą Menedżera formatek, wybór grup do zestawienia (grupy + „Bez grupy” + „Elementy zbiorcze”, `filterByChoice`, odznaczone w `project.partsSelection.excluded`) wspólny dla Menedżera formatek i planu rozkroju — `ui/furnitureFilter.js`.
 
+**Zamówienie CECH (PDF)**: `engine/cechOrder.js` (czyste, z testami: pliki wg grubości, po 100 pozycji, kod dekoru, kratki
+okleiny) + `engine/cechPdf.js` (pdf-lib wpisuje w `public/cech-formularz.pdf`, współrzędne z formularza — przy nowej wersji
+formularza zmierz je od nowa) + `ui/cechOrderModal.js` (przycisk w `ui/csvEditor.js`; obrzeże w `project.cechOrder`, dane firmy w
+localStorage).
+
 **DXF frontów na CNC**: `engine/frontsDxf.js` (czysta, z testami) — formatki kategorii „Front” ułożone przez
 `nestPartsFree` (MaxRects), osobno dla każdego materiału frontu, zapis DXF R12; karta `ui/frontsDxfPanel.js`.
 

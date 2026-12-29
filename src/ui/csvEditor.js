@@ -10,6 +10,7 @@ import { getPartEdges, describeEdges } from "../engine/edgeBanding.js";
 import { buildFc2Csv, fc2SymbolSlots, getFc2Settings, filterRows, fileSlug } from "../engine/fc2Export.js";
 import { scheduleCheckpoint } from "../core/history.js";
 import { baseCategory, partMaterialLabel } from "../core/materialCatalog.js";
+import { openCechOrder } from "./cechOrderModal.js";
 import { C, FONT } from "../render/drawingPalette.js";
 
 const DISPLAY_FILTERS = [
@@ -110,6 +111,7 @@ function openCsvEditorModal(rawParts) {
             { label: 'Dodaj pusty wiersz', icon: 'plus', onClick: () => addRow() },
             { label: 'Anuluj' },
             { label: 'Kopiuj do SAS', icon: 'clipboard', onClick: (close) => copySas(close) },
+            { label: 'Zamówienie CECH (PDF)', icon: 'file-type-pdf', onClick: () => orderCech() },
             { label: 'Zapisz plik FC2', icon: 'file-export', onClick: (close) => saveFc2(close) },
             { label: 'Zapisz plik CSV', kind: 'primary', icon: 'device-floppy', onClick: (close) => saveCsv(close) },
         ],
@@ -260,6 +262,11 @@ function openCsvEditorModal(rawParts) {
             downloadFile(`SAS_${fileSuffix()}_${projName}.csv`, text, 'text/csv;charset=utf-8;');
             close();
         }
+    }
+
+    // CECH: te same wiersze co do FC2 / SAS; okno zostaje otwarte pod spodem.
+    function orderCech() {
+        if (!nothingToExport()) openCechOrder(collectFc2().rows);
     }
 
     function collectFc2() {
