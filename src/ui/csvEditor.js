@@ -1,7 +1,7 @@
 // src/ui/csvEditor.js
 // Edytor i eksport CSV listy formatek (przycisk "Eksport CSV" w oknie Produkcja).
 import { collectProjectParts } from "../engine/cabinet.js";
-import { aggregateByFurniture, furnitureLegend } from "../core/furnitureGroups.js";
+import { aggregateByFurniture, furnitureLegend, getMergeParts, setMergeParts } from "../core/furnitureGroups.js";
 import { furnitureFilterHtml, bindFurnitureFilter, currentExcluded } from "./furnitureFilter.js";
 import { state } from "../core/state.js";
 import { escapeHtml, downloadFile } from "../utils/dom.js";
@@ -51,7 +51,7 @@ function openCsvEditorModal(rawParts) {
     const fc2Slots = fc2SymbolSlots(aggregateByFurniture(rawParts, state.project), state.project);
 
     function rowsHtml() {
-        const partsList = aggregateByFurniture(rawParts, state.project, excluded);
+        const partsList = aggregateByFurniture(rawParts, state.project, excluded, { merge: getMergeParts(state.project) });
         // „Korpus: <dekor>” obok „Korpus”, każdy dekor zgrupowany razem; w kategorii po meblu
         partsList.sort((a, b) => (CAT_ORDER[baseCategory(a.category)] || 99) - (CAT_ORDER[baseCategory(b.category)] || 99)
             || String(a.category).localeCompare(String(b.category), 'pl')
@@ -84,6 +84,7 @@ function openCsvEditorModal(rawParts) {
             <div id="csv-display-filters" class="csv-filters"></div>
             <div id="csv-material-filters" class="csv-filters" style="margin-top:8px"></div>
             <div id="csv-filter-count" class="modal-sub" style="margin:8px 0"></div>
+            <label style="display:block;margin-bottom:8px"><input type="checkbox" id="csv-merge" ${getMergeParts(state.project) ? 'checked' : ''}> Łącz jednakowe formatki z różnych mebli</label>
             <div class="csv-table-wrap">
               <table class="cost-table csv-table">
                 <thead><tr>
@@ -290,12 +291,20 @@ function openCsvEditorModal(rawParts) {
 
     // Zmiana wyboru grup przelicza tabelę od nowa (ręczne poprawki w wierszach przepadają);
     // wybór zapisuje się w projekcie - ten sam w planie rozkroju.
-    bindFurnitureFilter(root, rawParts, (next) => {
-        excluded = next;
+    function rebuildRows() {
         root.querySelector('#csv-editor-tbody').innerHTML = rowsHtml();
         attachRowEvents();
         renderMaterialFilters();
         applyDisplayFilter();
+    }
+    bindFurnitureFilter(root, rawParts, (next) => {
+        excluded = next;
+        rebuildRows();
+    });
+    root.querySelector('#csv-merge').addEventListener('change', (e) => {
+        setMergeParts(state.project, e.target.checked);
+        scheduleCheckpoint();
+        rebuildRows();
     });
 
     root.querySelector('#csv-legend-copy')?.addEventListener('click', async () => {

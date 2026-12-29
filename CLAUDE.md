@@ -351,7 +351,7 @@ wylot (sprawdza kilka orientacji, wybiera najmniej arkuszy), wyświetlane przez
 **Eksport FC2**: `engine/fc2Export.js` (czysta, z testami) — plik importu FC2 (bez nagłówka, `;`, 12 kolumn: symbol
 materiału, dł., szer., ilość, opis ≤ 50 znaków bez polskich liter, okleina L/P/G/D, 2× CNC, pogrubienie). Dłuższe krawędzie =
 góra/dół. Symbole w `project.fc2Export` (kategoria, fronty po `Front:<materialId>`); przycisk „Zapisz plik FC2” w
-`ui/csvEditor.js`. Okno listy formatek sumuje formatki w obrębie mebla (`core/furnitureGroups.js`: mebel = szafki ze
+`ui/csvEditor.js`. Okno listy formatek łączy jednakowe formatki z różnych mebli (opis „M1+M2 Bok”; przełącznik `project.partsSelection.merge`, po wyłączeniu sumuje w obrębie mebla) (`core/furnitureGroups.js`: mebel = szafki ze
 wspólnym `groupId` + boki o tym samym przedrostku nazwy, nazwa = wspólny przedrostek nazw, np. „S.6.2”; `furnitureKey`
 nadaje `collectProjectParts`; grupy z blendami/bokami: zaznaczenie Shift/Ctrl `state.selectedModules` + `state.selectedSidePanels`, logika `core/groupSelection.js` (Shift/Ctrl + klik w szafkę z grupy aktywnej szafki dobiera ją do wspólnej edycji: `state.editPicks`, `activePicks`, `editTargets`), przyciski `ui/groupButtons.js`, nazwy grup w `project.groups` [{id, name}]), opis w FC2/SAS = `fc2Description(numer, nazwa, nazwaMebla)` — numer „M1…” z `furnitureCodes`, legenda `furnitureLegend` nad tabelą Menedżera formatek, wybór grup do zestawienia (grupy + „Bez grupy” + „Elementy zbiorcze”, `filterByChoice`, odznaczone w `project.partsSelection.excluded`) wspólny dla Menedżera formatek i planu rozkroju — `ui/furnitureFilter.js`.
 

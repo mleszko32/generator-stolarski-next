@@ -163,27 +163,45 @@ export function furnitureLegend(project, parts) {
 
 // Sumowanie formatek w obrębie mebla (klucz jak w calculateAllProjectParts + mebel), tylko
 // z zaznaczonych pozycji wyboru. Wiersz dostaje furnitureLabel (pełna nazwa mebla),
-// furnitureCode (numer do opisu w FC2/SAS) i modules.
-export function aggregateByFurniture(parts, project, excluded = []) {
+// furnitureCode (numer do opisu w FC2/SAS) i modules. merge = jednakowe formatki z różnych mebli
+// w jednym wierszu: furnitureCode „M1+M2”, furnitureLabel = nazwy mebli po „ + ”.
+export function aggregateByFurniture(parts, project, excluded = [], { merge = false } = {}) {
   const labels = new Map(furnitureGroups(project).groups.map((g) => [g.key, g.label]));
   const codes = furnitureCodes(project, parts);
   const out = new Map();
   filterByChoice(parts, project, excluded).forEach((p) => {
     const fk = p.furnitureKey || COLLECTIVE_KEY;
-    const key = `${fk}_${p.category}_${p.name}_${p.length}_${p.width}_${p.materialId || ""}`;
+    const same = `${p.category}_${p.name}_${p.length}_${p.width}_${p.materialId || ""}`;
+    const key = merge ? `${same}_${JSON.stringify(p.defaultEdges || null)}` : `${fk}_${same}`;
     const row = out.get(key);
     if (row) {
       row.qty += p.qty;
+      row.keys.add(fk);
       if (!row.modules.includes(p.moduleName)) row.modules.push(p.moduleName);
     } else {
       out.set(key, {
         category: p.category || "Inne", name: p.name, length: p.length, width: p.width, qty: p.qty,
         materialId: p.materialId, defaultEdges: p.defaultEdges, modules: [p.moduleName],
-        // cokół z kilku mebli / blaty - bez przedrostka mebla w opisie
-        furnitureKey: fk, furnitureLabel: fk === COLLECTIVE_KEY ? "" : labels.get(fk) || "",
-        furnitureCode: codes.get(fk) || "",
+        keys: new Set([fk]),
       });
     }
   });
-  return [...out.values()];
+  return [...out.values()].map(({ keys, ...row }) => {
+    // cokół z kilku mebli / blaty - bez przedrostka mebla w opisie
+    const own = [...codes.keys()].filter((k) => keys.has(k));  // kolejność M1, M2…
+    return {
+      ...row,
+      furnitureKey: keys.size === 1 ? [...keys][0] : COLLECTIVE_KEY,
+      furnitureLabel: own.map((k) => labels.get(k) || "").join(" + "),
+      furnitureCode: own.map((k) => codes.get(k)).join("+"),
+    };
+  });
+}
+
+// „Łącz jednakowe formatki” w Menedżerze formatek (domyślnie włączone, zapisane w projekcie).
+export function getMergeParts(project) {
+  return !(project && project.partsSelection && project.partsSelection.merge === false);
+}
+export function setMergeParts(project, merge) {
+  project.partsSelection = { ...(project.partsSelection || {}), merge: !!merge };
 }

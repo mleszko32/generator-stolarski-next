@@ -117,3 +117,13 @@ describe("filtr materiału", () => {
     expect(fileSlug("Korpus: Dąb / 18mm")).toBe("Korpus_Dab_18mm");
   });
 });
+
+describe("fc2Description z kilkoma meblami", () => {
+  it("za długa lista numerów zostaje z całymi numerami i „+..”", () => {
+    expect(fc2Description("M1+M2", "Bok")).toBe("M1+M2 Bok");
+    const many = Array.from({ length: 20 }, (_, i) => `M${i + 1}`).join("+");
+    const d = fc2Description(many, "Wieniec dolny");
+    expect(d.length).toBeLessThanOrEqual(50);
+    expect(d).toMatch(/^M1(\+M\d+)*\+\.\. Wieniec dolny$/);
+  });
+});

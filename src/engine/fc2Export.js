@@ -35,7 +35,8 @@ export function fc2Text(s) {
 // Opis formatki: „<mebel> <formatka>” (np. „M1 Bok” - numer mebla z legendy,
 // core/furnitureGroups.js: furnitureCodes). label = pełna nazwa mebla: wycinana z nazwy
 // formatki (blendy / boki mają ją w nazwie), bo numer już mówi, z którego mebla jest.
-// Gdy się nie mieści w 50 znakach, skracana jest nazwa mebla, nie formatki.
+// Gdy się nie mieści w 50 znakach, skracana jest nazwa mebla, nie formatki; z listy numerów
+// („M1+M2+M3”, formatki połączone z kilku mebli) zostają tylko całe numery i „+..”.
 export function fc2Description(furniture, name, label = "") {
   let raw = String(name ?? "");
   const full = String(label || "").trim();
@@ -47,6 +48,11 @@ export function fc2Description(furniture, name, label = "") {
   if (!f || n.includes(f)) return n;  // blendy / boki mają już mebel w nazwie
   const room = MAX_TEXT - n.length - 1;
   if (room < 3) return n;
+  if (f.length > room && /^M\d+(\+M\d+)+$/.test(f)) {
+    const cut = f.slice(0, room - 2);  // miejsce na „+..”
+    const whole = cut.slice(0, cut.lastIndexOf("+"));
+    return whole ? `${whole}+.. ${n}` : n;
+  }
   return `${f.slice(0, room).trim()} ${n}`;
 }
 

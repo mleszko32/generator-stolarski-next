@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { commonNamePrefix, furnitureGroups, sharedFurnitureKey, aggregateByFurniture, furnitureChoices, filterByChoice, getExcludedChoices, narrowProjectByChoice, COLLECTIVE_KEY, UNGROUPED_KEY } from "./furnitureGroups.js";
+import { commonNamePrefix, furnitureGroups, sharedFurnitureKey, aggregateByFurniture, furnitureChoices, filterByChoice, getExcludedChoices, narrowProjectByChoice, COLLECTIVE_KEY, UNGROUPED_KEY, getMergeParts, setMergeParts } from "./furnitureGroups.js";
 
 const project = {
   modules: [
@@ -115,5 +115,25 @@ describe("narrowProjectByChoice", () => {
     const g1 = furnitureGroups(project).groups.find((g) => g.grouped && g.key === furnitureGroups(project).moduleKey.get("a1"));
     const n = narrowProjectByChoice(project, [g1.key]);
     expect(n.modules.map((m) => m.id)).toEqual(["b1", "b2", "c1"]);
+  });
+});
+
+describe("łączenie jednakowych formatek z różnych mebli", () => {
+  const project = { modules: [{ id: "a", name: "Szafka 1" }, { id: "b", name: "Szafka 2" }] };
+  const part = (furnitureKey, extra) => ({ furnitureKey, category: "Korpus", name: "Bok", length: 720, width: 510, qty: 2, moduleName: furnitureKey, ...extra });
+  it("merge: jeden wiersz z numerami obu mebli", () => {
+    const rows = aggregateByFurniture([part("b"), part("a")], project, [], { merge: true });
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ qty: 4, furnitureCode: "M1+M2", furnitureLabel: "Szafka 1 + Szafka 2" });
+  });
+  it("bez merge i przy innej domyślnej okleinie wiersze zostają osobno", () => {
+    expect(aggregateByFurniture([part("a"), part("b")], project)).toHaveLength(2);
+    expect(aggregateByFurniture([part("a"), part("b", { defaultEdges: [true, false, false, false] })], project, [], { merge: true })).toHaveLength(2);
+  });
+  it("ustawienie domyślnie włączone", () => {
+    const p = {};
+    expect(getMergeParts(p)).toBe(true);
+    setMergeParts(p, false);
+    expect(getMergeParts(p)).toBe(false);
   });
 });
