@@ -11,7 +11,7 @@ import { sasPricePerM2 } from "./sasCatalog.js";
 import { hebanPricePerM2 } from "./hebanCatalog.js";
 import { baseCategory } from "./materialCatalog.js";
 
-const STRUCTURES = /^(ST\d{1,2}|TM\d{1,2}|SM|PE|OW|VL|BS|PM|SE|SO|MA|PU|VT|D-PE|MP|SN)$/;
+const STRUCTURES = /^(ST\d{1,2}|TM\d{1,2}|SM|PE|OW|VL|BS|PM|SE|SO|MA|PU|VT|D-PE|MP|SN|PW|SU|RT|RW|PN)$/;
 const SPECIAL = ["II GAT", "GAT. II", "GAT II", "GATUNEK", "BACKSPLASH", "LAMINAT", "BLAT", "PANEL", "OBRZE", "ZAŚLEP",
   "KOMÓRK", "KOMURK", "WZORNIK", "PRÓBK", "STOP FIRE", "STOP FORE", "OGNIO", "FLAMMEX", "TRUDNOPAL", "WILGOCI",
   "PERFECTSENSE", "PERFECT SENSE", "DF/", "AKRYL", "POŁYSK"];
@@ -25,6 +25,8 @@ export function parseBoardDecor(label) {
   const kind = /\bHDF\b/.test(text) ? "hdf" : /\bMDF\b/.test(text) ? "mdf" : "board";
   const tokens = text.split(/[\s/(),]+/).filter(Boolean);
   let i = tokens.findIndex((t) => /^[A-Z]{1,2}\d{3,5}$/.test(t));
+  // Kronospan ma też kody liczbowe bez liter („8685 BS”, „101 PE”)
+  if (i < 0 && /KRONOSPAN/.test(text)) i = tokens.findIndex((t) => /^\d{3,4}$/.test(t));
   if (i < 0 && kind === "hdf") i = tokens.findIndex((t) => /^\d{3}$/.test(t));
   if (i < 0) return null;
   const structure = tokens.slice(i + 1).find((t) => STRUCTURES.test(t)) || "";

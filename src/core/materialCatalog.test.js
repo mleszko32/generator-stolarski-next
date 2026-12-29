@@ -1,3 +1,4 @@
+import { parseBoardDecor } from "./boardMatch.js";
 import { describe, it, expect } from "vitest";
 import { decorLabel, catalogLabels, addCatalogDecor, partMaterialLabel, frontMaterialLabel } from "./materialCatalog.js";
 
@@ -106,5 +107,13 @@ describe("podpowiedzi w legendzie", () => {
     const label = "Swiss Krono U511 SM 16mm Biały 511";
     expect(found).toContain(label);
     expect(decorThickness(label)).toBe(16);
+  });
+});
+
+describe("płyty Kronospan", () => {
+  it("są w katalogu, a dobór ceny czyta też kod liczbowy", () => {
+    expect(catalogLabels({})).toContain("Kronospan 8685 BS Biel Alpejska");
+    expect(catalogLabels({})).toContain("Kronospan K003 PW Dąb Craft Złoty");
+    expect(parseBoardDecor("Kronospan 8685 BS Biel Alpejska")).toMatchObject({ code: "8685", structure: "BS", producer: "kronospan" });
   });
 });

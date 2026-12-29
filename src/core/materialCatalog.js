@@ -7,6 +7,7 @@
 
 import { EGGER_SAS_DECORS } from "./data/eggerSasDecors.js";
 import { SWISS_KRONO_DECORS } from "./data/swissKronoDecors.js";
+import { KRONOSPAN_DECORS } from "./data/kronospanDecors.js";
 import { FINSA_SAS_DECORS } from "./data/finsaSasDecors.js";
 import { lacquerCode, lacquerSuggestions } from "./lacquerColors.js";
 
@@ -24,11 +25,12 @@ const HDF_SAS_DECORS = [
   "HDF Woodeco HU1506 Kaszmirowy Beż 3mm",
 ];
 
-// Wbudowany katalog: płyty Egger z cennika SAS, płyty laminowane Swiss Krono (lista producenta)
+// Wbudowany katalog: płyty Egger z cennika SAS, płyty laminowane Swiss Krono (lista producenta) i Kronospan
 // + HDF; inne dekory dopisuje się jako własne pozycje.
 export const BUILTIN_DECORS = Object.freeze([
   ...EGGER_SAS_DECORS.map((d) => ({ producer: "Egger", code: "", name: d.name })),
   ...SWISS_KRONO_DECORS.map((d) => ({ producer: "Swiss Krono", code: `${d.code} ${d.surface}`, name: d.name })),
+  ...KRONOSPAN_DECORS.map((d) => ({ producer: "Kronospan", code: `${d.code} ${d.surface}`, name: d.name })),
   ...FINSA_SAS_DECORS.map((d) => ({ producer: "Finsa", code: "", name: d.name })),
   { producer: "", code: "", name: "HDF biały 3 mm" },
   ...HDF_SAS_DECORS.map((name) => ({ producer: "", code: "", name })),
