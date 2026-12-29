@@ -7,9 +7,9 @@ import { state } from "../core/state.js";
 import { escapeHtml, downloadFile } from "../utils/dom.js";
 import { openModal, showAlert } from "../utils/modal.js";
 import { getPartEdges, describeEdges } from "../engine/edgeBanding.js";
-import { buildFc2Csv, fc2SymbolSlots, getFc2Settings } from "../engine/fc2Export.js";
+import { buildFc2Csv, fc2SymbolSlots, getFc2Settings, filterRows, fileSlug } from "../engine/fc2Export.js";
 import { scheduleCheckpoint } from "../core/history.js";
-import { baseCategory } from "../core/materialCatalog.js";
+import { baseCategory, partMaterialLabel } from "../core/materialCatalog.js";
 import { C, FONT } from "../render/drawingPalette.js";
 
 const DISPLAY_FILTERS = [
@@ -44,6 +44,7 @@ function rowHtml(cat, name, length, width, qty, source, edges, meta = {}) {
 // mebla tylko z zaznaczonych mebli.
 function openCsvEditorModal(rawParts) {
     let displayFilter = 'all';
+    const excludedMaterials = new Set();   // odznaczone materiały (tylko w tym oknie)
     const rules = state.project.edgeBanding;
     const fc2 = getFc2Settings(state.project);
     let excluded = currentExcluded(rawParts);
@@ -81,6 +82,7 @@ function openCsvEditorModal(rawParts) {
         dismissable: false,
         body: `${furnitureHtml}${legendHtml}
             <div id="csv-display-filters" class="csv-filters"></div>
+            <div id="csv-material-filters" class="csv-filters" style="margin-top:8px"></div>
             <div id="csv-filter-count" class="modal-sub" style="margin:8px 0"></div>
             <div class="csv-table-wrap">
               <table class="cost-table csv-table">
@@ -120,12 +122,44 @@ function openCsvEditorModal(rawParts) {
         return (catInput ? catInput.value : tr.getAttribute('data-category') || 'Inne').trim();
     }
 
+    const rowMaterial = (tr) => ({ category: getRowCategory(tr), materialId: tr.getAttribute('data-mat') || undefined });
+    const materialName = (tr) => partMaterialLabel(rowMaterial(tr), state.project);
+    const isShown = (tr) => filterRows([rowMaterial(tr)], state.project, { category: displayFilter, excludedMaterials }).length > 0;
+    const shownRows = () => [...root.querySelectorAll('#csv-editor-tbody tr')].filter(isShown);
+
+    // Lista materiałów = to, co jest teraz w tabeli (po zmianie grup, kategorii albo wierszy).
+    function renderMaterialFilters() {
+        const names = [...new Set([...root.querySelectorAll('#csv-editor-tbody tr')].map(materialName))]
+            .sort((a, b) => a.localeCompare(b, 'pl'));
+        const wrap = root.querySelector('#csv-material-filters');
+        wrap.innerHTML = '<b>Materiał:</b>' + names.map(n => `<label><input type="checkbox" class="csv-mat" value="${escapeHtml(n)}" ${excludedMaterials.has(n) ? '' : 'checked'}> ${escapeHtml(n)}</label>`).join('');
+        wrap.querySelectorAll('.csv-mat').forEach(box => {
+            box.addEventListener('change', () => {
+                if (box.checked) excludedMaterials.delete(box.value); else excludedMaterials.add(box.value);
+                applyDisplayFilter();
+            });
+        });
+    }
+
+    // Nazwa pliku: kategoria (albo całe zlecenie), a przy jednym wybranym materiale - ten materiał.
+    function fileSuffix() {
+        const names = new Set(shownRows().map(materialName));
+        const base = displayFilter === 'all' ? 'Cale_Zlecenie' : displayFilter;
+        if (!excludedMaterials.size || names.size !== 1) return base;
+        return fileSlug([...names][0]) || base;
+    }
+
+    function nothingToExport() {
+        if (shownRows().length) return false;
+        showAlert('Brak formatek do eksportu - zaznacz materiał albo zmień kategorię.');
+        return true;
+    }
+
     function applyDisplayFilter() {
         let visible = 0;
         root.querySelectorAll('#csv-editor-tbody tr').forEach(tr => {
-            const cat = getRowCategory(tr);
-            tr.setAttribute('data-category', cat);
-            const show = displayFilter === 'all' || baseCategory(cat) === displayFilter;
+            tr.setAttribute('data-category', getRowCategory(tr));
+            const show = isShown(tr);
             tr.style.display = show ? '' : 'none';
             if (show) visible++;
         });
@@ -153,6 +187,7 @@ function openCsvEditorModal(rawParts) {
         const defaultCat = displayFilter === 'all' ? 'Inne' : displayFilter;
         root.querySelector('#csv-editor-tbody').insertAdjacentHTML('beforeend', rowHtml(defaultCat, 'Nowa formatka', 0, 0, 1, 'Ręcznie dodane', 'dookoła'));
         attachRowEvents();
+        renderMaterialFilters();
         applyDisplayFilter();
     }
 
@@ -160,6 +195,7 @@ function openCsvEditorModal(rawParts) {
         root.querySelectorAll('.btn-del-row').forEach(btn => {
             btn.onclick = function() {
                 this.closest('tr').remove();
+                renderMaterialFilters();
                 applyDisplayFilter();
             };
         });
@@ -167,19 +203,20 @@ function openCsvEditorModal(rawParts) {
             inp.onchange = function() {
                 this.closest('tr').setAttribute('data-category', this.value.trim());
                 this.setAttribute('data-cat', this.value.trim());
+                renderMaterialFilters();
                 applyDisplayFilter();
             };
         });
     }
 
     function saveCsv(close) {
-        const filterMode = displayFilter;
-        let csvContent = "﻿Kategoria;Mebel;Nazwa mebla;Nazwa;Dlugosc(mm);Szerokosc(mm);Ilosc;Zrodlo;Okleina\n";
+        if (nothingToExport()) return;
+        let csvContent = "﻿Kategoria;Mebel;Nazwa mebla;Nazwa;Dlugosc(mm);Szerokosc(mm);Ilosc;Zrodlo;Okleina;Material\n";
 
-        root.querySelectorAll('#csv-editor-tbody tr').forEach(tr => {
+        shownRows().forEach(tr => {
             const inputs = tr.querySelectorAll('input');
             const cat = inputs[0].value.replace(/"/g, '""');
-            if (filterMode !== 'all' && cat !== filterMode) return;
+            const material = materialName(tr).replace(/"/g, '""');
 
             const name = inputs[1].value.replace(/"/g, '""');
             const furn = inputs[2].value.replace(/"/g, '""');
@@ -190,36 +227,36 @@ function openCsvEditorModal(rawParts) {
             const edge = inputs[7].value.replace(/"/g, '""');
 
             const furnLabel = (tr.getAttribute('data-label') || '').replace(/"/g, '""');
-            csvContent += `"${cat}";"${furn}";"${furnLabel}";"${name}";${len};${wid};${qty};"${src}";"${edge}"\n`;
+            csvContent += `"${cat}";"${furn}";"${furnLabel}";"${name}";${len};${wid};${qty};"${src}";"${edge}";"${material}"\n`;
         });
 
         const projName = state.project.name.replace(/\s+/g, '_');
-        const fileNameSuffix = filterMode === 'all' ? 'Cale_Zlecenie' : filterMode;
-        downloadFile(`Formatki_${fileNameSuffix}_${projName}.csv`, csvContent, 'text/csv;charset=utf-8;');
+        downloadFile(`Formatki_${fileSuffix()}_${projName}.csv`, csvContent, 'text/csv;charset=utf-8;');
         close();
     }
 
     // Eksport FC2: te same wiersze co CSV (z poprawkami z tabeli i filtrem kategorii), symbole z
     // pól pod tabelą. Okleina z ustawień krawędzi formatki; wpisane ręcznie „dookoła”/„brak” wygrywa.
     function saveFc2(close) {
-        const { rows, settings } = collectFc2();
+        if (nothingToExport()) return;
+        const { rows, allRows, settings } = collectFc2();
         const projName = state.project.name.replace(/\s+/g, '_');
-        const fileNameSuffix = displayFilter === 'all' ? 'Cale_Zlecenie' : displayFilter;
-        downloadFile(`FC2_${fileNameSuffix}_${projName}.csv`, buildFc2Csv(rows, state.project, settings), 'text/csv;charset=utf-8;');
+        downloadFile(`FC2_${fileSuffix()}_${projName}.csv`, buildFc2Csv(rows, state.project, settings, 'fc2', allRows), 'text/csv;charset=utf-8;');
         close();
     }
 
     // SAS (eSAS): te same wiersze w układzie FastCut, do schowka - w eSAS „Import danych” → „Wklej ze schowka”.
     async function copySas(close) {
-        const { rows, settings } = collectFc2();
-        const text = buildFc2Csv(rows, state.project, settings, 'sas');
+        if (nothingToExport()) return;
+        const { rows, allRows, settings } = collectFc2();
+        const text = buildFc2Csv(rows, state.project, settings, 'sas', allRows);
         try {
             await navigator.clipboard.writeText(text);
             close();
             showAlert(`Skopiowano ${text.trim().split('\r\n').filter(Boolean).length} formatek. W eSAS: zamówienie → „Import danych” → „Wklej ze schowka” → „Importuj”.`);
         } catch (e) {
             const projName = state.project.name.replace(/\s+/g, '_');
-            downloadFile(`SAS_${projName}.csv`, text, 'text/csv;charset=utf-8;');
+            downloadFile(`SAS_${fileSuffix()}_${projName}.csv`, text, 'text/csv;charset=utf-8;');
             close();
         }
     }
@@ -241,7 +278,6 @@ function openCsvEditorModal(rawParts) {
         root.querySelectorAll('#csv-editor-tbody tr').forEach(tr => {
             const inputs = tr.querySelectorAll('input');
             const category = inputs[0].value.trim();
-            if (displayFilter !== 'all' && baseCategory(category) !== displayFilter) return;
             const edgeText = inputs[7].value.trim();
             let edges;
             try { edges = JSON.parse(tr.getAttribute('data-edges')); } catch (e) { edges = [true, true, true, true]; }
@@ -249,7 +285,7 @@ function openCsvEditorModal(rawParts) {
             if (edgeText === 'brak') edges = [false, false, false, false];
             rows.push({ category, name: inputs[1].value, furnitureCode: inputs[2].value, furnitureLabel: tr.getAttribute('data-label') || '', length: inputs[3].value, width: inputs[4].value, qty: inputs[5].value, materialId: tr.getAttribute('data-mat') || undefined, edges });
         });
-        return { rows, settings };
+        return { rows: filterRows(rows, state.project, { category: displayFilter, excludedMaterials }), allRows: rows, settings };
     }
 
     // Zmiana wyboru grup przelicza tabelę od nowa (ręczne poprawki w wierszach przepadają);
@@ -258,6 +294,7 @@ function openCsvEditorModal(rawParts) {
         excluded = next;
         root.querySelector('#csv-editor-tbody').innerHTML = rowsHtml();
         attachRowEvents();
+        renderMaterialFilters();
         applyDisplayFilter();
     });
 
@@ -278,6 +315,7 @@ function openCsvEditorModal(rawParts) {
 
     renderFilterButtons();
     attachRowEvents();
+    renderMaterialFilters();
     applyDisplayFilter();
 }
 

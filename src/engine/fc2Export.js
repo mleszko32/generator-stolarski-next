@@ -13,7 +13,7 @@
 // formatek, a fronty osobno dla każdego materiału z cennika frontów.
 
 import { EGGER_SAS_DECORS } from "../core/data/eggerSasDecors.js";
-import { frontMaterialBoard, LACQUER_BOARD } from "../core/materialCatalog.js";
+import { frontMaterialBoard, LACQUER_BOARD, baseCategory, partMaterialLabel } from "../core/materialCatalog.js";
 
 export const FC2_DEFAULTS = Object.freeze({ edgeSymbol: "PCV_2", bolding: false });
 
@@ -127,15 +127,28 @@ export function getFc2Settings(project) {
   };
 }
 
+// Filtr Menedżera formatek: kategoria bazowa ("all" = każda) i odznaczone materiały (nazwy jak w
+// kolumnie „Materiał” listy formatek). Ten sam dla tabeli, CSV, FC2 i SAS.
+export function filterRows(rows, project, { category = "all", excludedMaterials = new Set() } = {}) {
+  return rows.filter((r) => (category === "all" || baseCategory(r.category) === category)
+    && !excludedMaterials.has(partMaterialLabel(r, project)));
+}
+
+// Fragment nazwy pliku z nazwą materiału: bez polskich liter i znaków niedozwolonych.
+export function fileSlug(s) {
+  return fc2Text(s).replace(/[^A-Za-z0-9-]+/g, "_").replace(/^_+|_+$/g, "");
+}
+
 // rows: [{ category, name, length, width, qty, materialId?, furnitureLabel?, furnitureCode?, edges: [dł.1, dł.2, szer.1, szer.2] }]
 // Symbol bez wpisu = indeks SAS płyty z projektu, potem nazwa płyty, na końcu nazwa pozycji
 // (np. „Korpus”), żeby żadna formatka nie zginęła.
 // format "sas" = import formatek w eSAS (sassc.erozkroje.pl, „Import danych” → wklej ze schowka).
-export function buildFc2Csv(rows, project, settings = getFc2Settings(project), format = "fc2") {
+// allRows = całe zestawienie, gdy rows to tylko przefiltrowana część (płyta zapasowa dla „Korpus”).
+export function buildFc2Csv(rows, project, settings = getFc2Settings(project), format = "fc2", allRows = rows) {
   const slots = new Map(fc2SymbolSlots(rows, project).map((s) => [s.key, s.label]));  // zapas, gdy brak płyty
   // „Korpus” bez dekoru (np. listwy montażowe blend) - płyta korpusu najczęstsza w tym zestawieniu
   const korpusCount = new Map();
-  rows.forEach((r) => {
+  allRows.forEach((r) => {
     if (!String(r.category || "").startsWith("Korpus: ")) return;
     const s = autoSymbol(r, project);
     if (s) korpusCount.set(s, (korpusCount.get(s) || 0) + (parseInt(r.qty, 10) || 0));

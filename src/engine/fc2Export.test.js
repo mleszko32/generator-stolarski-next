@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildFc2Csv, fc2Text, fc2SymbolKey, fc2SymbolSlots, getFc2Settings, autoSymbol, fc2Description } from "./fc2Export.js";
+import { buildFc2Csv, fc2Text, fc2SymbolKey, fc2SymbolSlots, getFc2Settings, autoSymbol, fc2Description, filterRows, fileSlug } from "./fc2Export.js";
 
 const project = (fc2Export) => ({
   pricing: { frontMaterials: [{ id: "default", name: "Standard" }, { id: "lakier", name: "Lakier" }] },
@@ -94,5 +94,26 @@ describe("fc2Description", () => {
     const d = fc2Description("Bardzo długa nazwa mebla z rysunku klienta", "Wieniec dolny W600 szafki");
     expect(d.length).toBeLessThanOrEqual(50);
     expect(d.endsWith("Wieniec dolny W600 szafki")).toBe(true);
+  });
+});
+
+describe("filtr materiału", () => {
+  const p = project();
+  const rows = [
+    { category: "Korpus", name: "Listwa", length: 700, width: 60, qty: 1, edges: all },
+    { category: "Korpus: Dąb", name: "Bok", length: 700, width: 500, qty: 2, edges: all },
+    { category: "Front", materialId: "lakier", name: "Drzwi", length: 700, width: 400, qty: 1, edges: all },
+  ];
+  it("odrzuca odznaczone materiały i inne kategorie", () => {
+    const excludedMaterials = new Set(["Korpus: Dąb"]);
+    expect(filterRows(rows, p, { excludedMaterials }).map((r) => r.name)).toEqual(["Listwa", "Drzwi"]);
+    expect(filterRows(rows, p, { category: "Korpus" }).map((r) => r.name)).toEqual(["Listwa", "Bok"]);
+  });
+  it("„Korpus” bez dekoru bierze płytę z całego zestawienia, nie tylko z wybranych", () => {
+    const out = buildFc2Csv([rows[0]], p, getFc2Settings(p), "fc2", rows);
+    expect(out.startsWith("Dab;")).toBe(true);
+  });
+  it("nazwa materiału do nazwy pliku", () => {
+    expect(fileSlug("Korpus: Dąb / 18mm")).toBe("Korpus_Dab_18mm");
   });
 });
