@@ -19,6 +19,7 @@ import { onAuthChange, signInWithGoogle, signOutUser, getCurrentUser, saveProjec
 import { undo, redo, onHistoryChange, resetHistory } from "./core/history.js";
 import { openVersionHistory } from "./ui/versionHistory.js";
 import { showAlert } from "./utils/modal.js";
+import { initDecorThicknessPrompt } from "./ui/decorThicknessPrompt.js";
 import { readLocalBackup, clearLocalBackup, startLocalBackup } from "./core/localBackup.js";
 import { applyProjectData, loadDecorTextureFromCloud } from "./core/storage.js";
 import { setDecorPhotoLoader } from "./render/decorTextures.js";
@@ -33,6 +34,7 @@ ensurePricingDefaults(state.project);
 ensureSidePanelsDefaults(state.project);
 migrateLegacyRoom(state.project);
 initLayout();
+initDecorThicknessPrompt();
 document.querySelectorAll('.mode-tab').forEach(b => b.addEventListener('click', () => {
   const mode = b.dataset.mode;
   if (mode === 'projekt') closeProductionHub();

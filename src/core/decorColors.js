@@ -40,6 +40,12 @@ export function decorColor(name) {
   const sk = swissKronoDecor(s); // dekor Swiss Krono - kolor próbki producenta
   if (sk) return sk.color;
   if (/\bbia[łl][yaeo]?\b|\bwhite\b/i.test(s)) return WHITE; // „Front lamelowy biały” - biały, nie losowa barwa
+  // Woodeco: PD dekory drewna, PB biele, PU unikolory, PK kamienie
+  const wd = s.match(/(?:^|[\s:(])P([DBUK])\d{4}\b/i);
+  if (wd) {
+    const family = FAMILIES[{ D: "H", B: "W", U: "U", K: "F" }[wd[1].toUpperCase()]];
+    return family[hash(s.toUpperCase()) % family.length];
+  }
   const m = s.match(/(?:^|[\s:(])([WUHF])\s?\d{3,4}\b/i);
   // bez kodu: nazwa drewna / kamienia („Fornir dąb”, „Beton jasny”) wybiera rodzinę barw
   const pal = m ? FAMILIES[m[1].toUpperCase()] : WOOD_WORDS.test(s) ? FAMILIES.H : STONE_WORDS.test(s) ? FAMILIES.F : OTHER;

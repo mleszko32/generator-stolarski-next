@@ -16,7 +16,7 @@ describe("katalog materiałów", () => {
   it("ma płyty Egger z cennika SAS", () => {
     const labels = catalogLabels({});
     expect(labels.length).toBeGreaterThan(200);
-    expect(labels).toContain("Egger F186 ST9 18mm Beton Chicago Jasnoszary");
+    expect(labels).toContain("Egger F186 ST9 Beton Chicago Jasnoszary");
   });
 
   it("ma płyty laminowane Swiss Krono (kod, struktura, nazwa)", () => {
@@ -98,15 +98,15 @@ describe("frontMaterialLabel - rozróżnialne nazwy w listach wyboru", () => {
 });
 
 describe("podpowiedzi w legendzie", () => {
-  it("„biała 16” znajduje płyty Swiss Krono z grubością rozpoznawaną przez dobór płyty", async () => {
+  it("„biała 511” znajduje płytę Swiss Krono raz, a grubość 16 mm wybiera się po niej", async () => {
     const { legendMaterialSuggestions } = await import("./materialCatalog.js");
     const { searchCatalog } = await import("./catalogSearch.js");
-    const { decorThickness } = await import("./boardThickness.js");
+    const { decorChoices } = await import("./decorChoice.js");
     const rows = legendMaterialSuggestions({}).map((l) => [l, "", "", 1]);
-    const found = searchCatalog(rows, "biała 16", 500).rows.map((r) => r[0]);
-    const label = "Swiss Krono U511 SM 16mm Biały 511";
-    expect(found).toContain(label);
-    expect(decorThickness(label)).toBe(16);
+    const found = searchCatalog(rows, "biała 511", 500).rows.map((r) => r[0]);
+    const label = "Swiss Krono U511 SM Biały 511";
+    expect(found.filter((l) => l === label)).toHaveLength(1);
+    expect(decorChoices(label, {}).map((c) => c.label)).toContain("Swiss Krono U511 SM 16mm Biały 511");
   });
 });
 

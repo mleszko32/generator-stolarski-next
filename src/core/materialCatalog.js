@@ -9,6 +9,8 @@ import { EGGER_SAS_DECORS } from "./data/eggerSasDecors.js";
 import { SWISS_KRONO_DECORS } from "./data/swissKronoDecors.js";
 import { KRONOSPAN_DECORS } from "./data/kronospanDecors.js";
 import { FINSA_SAS_DECORS } from "./data/finsaSasDecors.js";
+import { SAS_BOARD_DECORS } from "./data/sasBoardDecors.js";
+import { decorKey } from "./decorThicknessKey.js";
 import { lacquerCode, lacquerSuggestions } from "./lacquerColors.js";
 
 // Płyty HDF 3 mm z cennika SAS (10.2026) - plecy w kolorze korpusu (HU1506 kaszmir do U702).
@@ -26,11 +28,13 @@ const HDF_SAS_DECORS = [
 ];
 
 // Wbudowany katalog: płyty Egger z cennika SAS, płyty laminowane Swiss Krono (lista producenta) i Kronospan
-// + HDF; inne dekory dopisuje się jako własne pozycje.
+// + HDF, płyty Woodeco
+// i CLEAF z cennika SAS; inne dekory dopisuje się jako własne pozycje.
 export const BUILTIN_DECORS = Object.freeze([
   ...EGGER_SAS_DECORS.map((d) => ({ producer: "Egger", code: "", name: d.name })),
   ...SWISS_KRONO_DECORS.map((d) => ({ producer: "Swiss Krono", code: `${d.code} ${d.surface}`, name: d.name })),
   ...KRONOSPAN_DECORS.map((d) => ({ producer: "Kronospan", code: `${d.code} ${d.surface}`, name: d.name })),
+  ...SAS_BOARD_DECORS,
   ...FINSA_SAS_DECORS.map((d) => ({ producer: "Finsa", code: "", name: d.name })),
   { producer: "", code: "", name: "HDF biały 3 mm" },
   ...HDF_SAS_DECORS.map((name) => ({ producer: "", code: "", name })),
@@ -44,16 +48,17 @@ export function decorLabel(d) {
   return [d && d.producer, d && d.code, d && d.name].map((s) => String(s || "").trim()).filter(Boolean).join(" ");
 }
 
-// Cały katalog (wbudowany + własny projektu) jako napisy, bez powtórzeń.
+// Cały katalog (wbudowany + własny projektu) jako napisy do list wyboru: dekor raz, bez grubości
+// (o nią pyta ui/decorThicknessPrompt.js po wyborze), bez powtórzeń.
 export function catalogLabels(project) {
   const own = Array.isArray(project && project.materialCatalog) ? project.materialCatalog : [];
-  return [...new Set([...BUILTIN_DECORS, ...own].map(decorLabel).filter(Boolean))];
+  return [...new Set([...BUILTIN_DECORS, ...own].map((d) => decorKey(decorLabel(d))).filter(Boolean))];
 }
 
 // Dopisuje własną pozycję do katalogu projektu (pomija puste i już istniejące).
 export function addCatalogDecor(project, decor) {
   const label = decorLabel(decor);
-  if (!label || catalogLabels(project).includes(label)) return false;
+  if (!label || catalogLabels(project).includes(decorKey(label))) return false;
   if (!Array.isArray(project.materialCatalog)) project.materialCatalog = [];
   project.materialCatalog.push({ producer: String(decor.producer || "").trim(), code: String(decor.code || "").trim(), name: String(decor.name || "").trim() });
   return true;
@@ -170,12 +175,9 @@ export function frontMaterialSuggestions(project) {
   return [...new Set([...own, ...lacquerSuggestions().map((l) => `Lakier ${l}`), ...catalogLabels(project)])];
 }
 
-// Pole „Zamień w całym projekcie na” w legendzie 3D: podpowiedzi frontów + płyty Swiss Krono z grubością w nazwie
-// („Swiss Krono U511 SM 16mm Biały 511”) - grubość przechodzi na szafkę i na dobór płyty w hurtowni.
-const SWISS_KRONO_THICK = [16, 18].flatMap((th) => SWISS_KRONO_DECORS.map((d) => `Swiss Krono ${d.code} ${d.surface} ${th}mm ${d.name}`));
-
+// Pole „Zamień w całym projekcie na” w legendzie 3D: te same podpowiedzi co przy frontach.
 export function legendMaterialSuggestions(project) {
-  return [...new Set([...frontMaterialSuggestions(project), ...SWISS_KRONO_THICK])];
+  return frontMaterialSuggestions(project);
 }
 
 // Nazwa materiału frontu do list wyboru: „Lakier · NCS S 2005-Y40R”. Gdy kilka materiałów ma identyczną nazwę i kolor

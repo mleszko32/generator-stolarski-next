@@ -11,7 +11,7 @@ import { sasPricePerM2 } from "./sasCatalog.js";
 import { hebanPricePerM2 } from "./hebanCatalog.js";
 import { baseCategory } from "./materialCatalog.js";
 
-const STRUCTURES = /^(ST\d{1,2}|TM\d{1,2}|SM|PE|OW|VL|BS|PM|SE|SO|MA|PU|VT|D-PE|MP|SN|PW|SU|RT|RW|PN)$/;
+const STRUCTURES = /^(ST\d{1,2}|TM\d{1,2}|SM|PE|OW|VL|BS|PM|SE|SO|MA|PU|VT|D-PE|MP|SN|PW|SU|RT|RW|PN|SG|LN|WP|MT|MG)$/;
 const SPECIAL = ["II GAT", "GAT. II", "GAT II", "GATUNEK", "BACKSPLASH", "LAMINAT", "BLAT", "PANEL", "OBRZE", "ZAŚLEP",
   "KOMÓRK", "KOMURK", "WZORNIK", "PRÓBK", "STOP FIRE", "STOP FORE", "OGNIO", "FLAMMEX", "TRUDNOPAL", "WILGOCI",
   "PERFECTSENSE", "PERFECT SENSE", "DF/", "AKRYL", "POŁYSK"];
@@ -27,12 +27,14 @@ export function parseBoardDecor(label) {
   let i = tokens.findIndex((t) => /^[A-Z]{1,2}\d{3,5}$/.test(t));
   // Kronospan ma też kody liczbowe bez liter („8685 BS”, „101 PE”)
   if (i < 0 && /KRONOSPAN/.test(text)) i = tokens.findIndex((t) => /^\d{3,4}$/.test(t));
+  // CLEAF ma krótsze kody („FB80”, „LS54”)
+  if (i < 0 && /CLEAF/.test(text)) i = tokens.findIndex((t) => /^[A-Z]{1,2}\d{2,3}$/.test(t));
   if (i < 0 && kind === "hdf") i = tokens.findIndex((t) => /^\d{3}$/.test(t));
   if (i < 0) return null;
   const structure = tokens.slice(i + 1).find((t) => STRUCTURES.test(t)) || "";
   const th = text.match(/(\d+(?:[.,]\d+)?)\s*MM\b/);
   const producer = /SWISS\s*KRONO/.test(text) ? "swisskrono" : /EGGER/.test(text) ? "egger" : /WOODECO/.test(text) ? "woodeco"
-    : /KRONOSPAN/.test(text) ? "kronospan" : "";
+    : /KRONOSPAN/.test(text) ? "kronospan" : /CLEAF/.test(text) ? "cleaf" : "";
   return { code: tokens[i], structure, thickness: th ? Number(th[1].replace(",", ".")) : null, kind, producer, text };
 }
 
@@ -61,7 +63,9 @@ export function matchBoardRow(rows, decor, priceOf) {
     const price = priceOf(row);
     if (price == null || !(price > 0)) continue;
     const penalty = (structRe && !structRe.test(t) ? 2 : 0) + (decor.thickness != null && th == null ? 1 : 0)
-      + (decor.thickness == null && th != null && th !== 18 && decor.kind !== "hdf" ? 1 : 0) + (/^Z\./i.test(row[1]) ? 1 : 0);
+      + (decor.thickness == null && th != null && th !== 18 && decor.kind !== "hdf" ? 1 : 0) + (/^Z\./i.test(row[1]) ? 1 : 0)
+      // CLEAF: ten sam kod w kilku fakturach - nazwa faktury z dekoru
+      + (decor.producer === "cleaf" && !t.includes(decor.text.split(/\s+/).filter((w) => !/MM$|^\d/.test(w)).pop()) ? 2 : 0);
     if (!best || penalty < best.penalty || (penalty === best.penalty && price < best.pricePerM2)) best = { row, pricePerM2: price, penalty };
   }
   return best && { row: best.row, pricePerM2: best.pricePerM2 };

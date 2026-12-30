@@ -61,3 +61,18 @@ describe("dobór płyty z hurtowni", () => {
     expect(categoryDecor("Szuflada", project)).toBe("");
   });
 });
+
+describe("płyty Woodeco i CLEAF", () => {
+  const rows = [
+    ["1", "Płyta meblowa WOODECO PU1506 SO 18mm Kaszmirowy Beż Soft V30", "szt", 300, "Płyty"],
+    ["2", "Płyta meblowa CLEAF FB80 18mm Idea V20", "szt", 500, "Płyty"],
+    ["3", "Płyta meblowa CLEAF U129 18mm Ares V20", "szt", 400, "Płyty"],
+    ["4", "Płyta meblowa CLEAF U129 18mm Pembroke/Maloja V20", "szt", 450, "Płyty"],
+  ];
+
+  it("dopasowuje po kodzie, a CLEAF także po fakturze", () => {
+    expect(pickBoard(rows, [], "Woodeco PU1506 SO 18mm Kaszmirowy Beż Soft").row[0]).toBe("1");
+    expect(pickBoard(rows, [], "CLEAF FB80 18mm Idea").row[0]).toBe("2");
+    expect(pickBoard(rows, [], "CLEAF U129 18mm Pembroke/Maloja").row[0]).toBe("4");
+  });
+});
