@@ -5,7 +5,6 @@
 // Czysta logika: rozpoznanie klapy, współczynnik mocy (LF), dobór siłownika i lista okuć.
 // Zawiasy klapy nie wiercą boków (engine/cabinet.js je pomija) - prowadniki idą pod wieniec górny.
 
-import { decorThickness } from "./boardThickness.js";
 
 // Gęstość płyty do szacunku masy frontu (Egger wiórowa 18/19 mm ok. 650-680 kg/m³, MDF więcej).
 export const FLAP_BOARD_DENSITY = 660;
@@ -20,13 +19,6 @@ export const FLAP_PLATE_FROM_FRONT = 37;
 export const HKXS_LIFTS = [
   { code: "20K1501T", min: 800, max: 1600 },
 ];
-
-// Grubość frontu: z nazwy materiału frontu w cenniku („… 19mm”), inaczej płyta korpusu (fallback).
-export function frontThickness(el, project, fallback = 18) {
-  const mats = (project && project.pricing && project.pricing.frontMaterials) || [];
-  const mat = mats.find((m) => m.id === el.materialId) || mats[0];
-  return decorThickness(mat && mat.name) || fallback;
-}
 
 export function isFlap(el) {
   return !!el && el.typ === "front" && el.subtype === "drzwi" && el.openingSide === "top";

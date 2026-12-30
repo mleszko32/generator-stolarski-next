@@ -4,6 +4,7 @@
 // nawigacja po lewej (Formatki, Rozkrój i etykiety, Rysunki 2D, Okucia i
 // okleina, Kosztorys), zawartość po prawej. Akcje (wydruki, CSV, kosztorys)
 // to te same funkcje co dotąd (ui/sidebar.js), tylko w jednym miejscu.
+import { applyProjectKorpusThickness } from "../core/korpusDecorChange.js";
 import { escapeHtml, openHtmlWindow } from "../utils/dom.js";
 import { furnitureChoices, filterByChoice } from "../core/furnitureGroups.js";
 import { fmtMm, num, round1 } from "../utils/math.js";
@@ -111,6 +112,8 @@ function bindMaterialsBar(el, rerender) {
       if (!state.project.materials.decors) state.project.materials.decors = {};
       if (v) state.project.materials.decors[input.dataset.cat] = v;
       else delete state.project.materials.decors[input.dataset.cat];
+      // „Korpus” z grubością w nazwie ustawia grubość płyty projektu (bryły 3D, formatki, wnętrza szafek).
+      if (input.dataset.cat === "Korpus" && applyProjectKorpusThickness(state.project, v)) update3D();
       // Wpisany spoza listy trafia do katalogu projektu (podpowiedź przy kolejnych wyborach).
       if (v) addCatalogDecor(state.project, { name: v });
       scheduleCheckpoint();

@@ -31,7 +31,7 @@ import { drawerSystems } from './drawerSystems.js';
 import { getDrawerComponents, getWoodenDrawerHeights, drawerComponentsToParts, drawerHardwareKey, calculateDrawerHoles } from './drawerMath.js';
 import { calculateHinges } from './hingeMath.js';
 import { LAMELLO, lamelloGrooveLen, lamelloPositions, LAMELLO_EDGE, lamelloDiscSetting } from './lamello.js';
-import { moduleBoardThickness } from "./boardThickness.js";
+import { moduleBoardThickness, frontThickness } from "./boardThickness.js";
 import { isBottomOverlayFront } from "./drawerSpec.js";
 
 const MIN_PIECE = 50;   // krótsze kawałki pomijamy (nie da się ich zrobić)
@@ -376,7 +376,8 @@ export function getSlopeFronts(mod, config) {
       const type = tooSmall ? 'brak' : (el.slopeBlenda ? 'blenda' : auto);
       // Głębokość frontu w 3D: nakładany przed korpusem, wpuszczany w obrysie,
       // front szuflady wewnętrznej cofnięty o swoje odsunięcie.
-      const z = isInner ? { front: innerSetback, thick: innerThick } : { front: isInset ? 0 : -th, thick: th };
+      const frontTh = frontThickness(el, config, th);
+      const z = isInner ? { front: innerSetback, thick: innerThick } : { front: isInset ? 0 : -frontTh, thick: frontTh };
       return {
         el, key: el.id, subtype: el.subtype, shape, auto, type, z,
         drawer: type === 'szuflada' ? drawer : null,

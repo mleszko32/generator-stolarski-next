@@ -1,5 +1,5 @@
 // src/render/viewer3d.js
-import { moduleBoardThickness } from "../core/boardThickness.js";
+import { moduleBoardThickness, frontThickness } from "../core/boardThickness.js";
 import * as THREE from 'three';
 import { resolveBackPanel, backThicknessOf, isBoardOverlayBack } from '../core/backPanel.js';
 import { bottomSetbackOf, sideFloorExt } from '../engine/carcaseParts.js';
@@ -1945,6 +1945,7 @@ export function update3D() {
                   }
 
                   let innerFrontThick = 18;
+                  const frontTh = frontThickness(el, state.project);
                   let innerSetback = 0;
                   let zForFront;
 
@@ -1954,14 +1955,14 @@ export function update3D() {
                       zForFront = posZ + D - innerSetback - innerFrontThick;
                   } else if (isInsetFront) {
                       // Front wpuszczany siedzi W otworze korpusu (lico w linii z bokami),
-                      // a nie przed nim jak nakładany — cofnięty o własną grubość (th).
-                      zForFront = posZ + D - th;
+                      // a nie przed nim jak nakładany — cofnięty o własną grubość.
+                      zForFront = posZ + D - frontTh;
                   } else {
                       zForFront = posZ + D + frontBodyGap(modFront);
                   }
                   
                   if (isFrontsVisible || isInternal) {
-                      addBox(el.w, el.h, isInternal ? innerFrontThick : 18, posX + el.x, posY + el.y, zForFront, 'front', isActive, udElement, innerGroup);
+                      addBox(el.w, el.h, isInternal ? innerFrontThick : frontTh, posX + el.x, posY + el.y, zForFront, 'front', isActive, udElement, innerGroup);
                   }
 
                   if (el.subtype.includes('szuflada')) {

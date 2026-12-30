@@ -20,7 +20,8 @@ import { cornerHingeName } from "../core/cornerHinge.js";
 import { wardrobeRodLength } from "../core/slopeNiche.js";
 import { hangerHardware } from "../core/hanger.js";
 import { moduleBoardThickness } from "../core/boardThickness.js";
-import { isFlap, flapHardware, frontThickness } from "../core/liftFlap.js";
+import { isFlap, flapHardware } from "../core/liftFlap.js";
+import { frontThickness } from "../core/boardThickness.js";
 import { collectDrawers, innerFrontPurchases, profileKerf } from "../core/drawerAssembly.js";
 
 // Lista okuć tylko z zaznaczonych mebli (project.partsSelection - ten sam wybór co w liście formatek):

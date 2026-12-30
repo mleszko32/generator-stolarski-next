@@ -6,7 +6,8 @@
 // drzewo wnęk skalowane jak przy zmianie szerokości/wysokości (rescaleSubtree, z blokadami),
 // grubość półek/przegród = nowa grubość płyty. Szafka narożna i skos - bez dopasowania.
 import { buildZoneTree, rescaleSubtree, getCabinetInnerRect } from "./zoneTree.js";
-import { moduleBoardThickness } from "./boardThickness.js";
+import { moduleBoardThickness, decorThickness, projectBoardThickness } from "./boardThickness.js";
+import { moduleKorpusDecor } from "./materialCatalog.js";
 
 const near = (a, b) => Math.abs(a - b) < 0.01;
 
@@ -24,19 +25,13 @@ export function refitInterior(mod, change) {
   rescaleSubtree(tree, "y", oldRect.minY, oldRect.maxY, r.minY, r.maxY);
 }
 
-export function setModuleKorpusDecor(mod, decor, project) {
-  const v = String(decor || "").trim();
+// Przygotowuje dopasowanie wnętrza do nowej grubości płyty: wywołać przed zmianą, zwróconą funkcję - po niej.
+function prepareThicknessRefit(mod, project) {
   const oldTh = moduleBoardThickness(mod, project);
   const refit = mod.type !== "corner_cabinet" && mod.type !== "slope_cabinet" && Array.isArray(mod.elements) && mod.elements.length > 0;
   const oldRect = refit ? getCabinetInnerRect(mod) : null;
   const tree = refit ? buildZoneTree(mod) : null;
-
-  if (v) mod.materials = { ...(mod.materials || {}), korpusDecor: v };
-  else if (mod.materials) {
-    delete mod.materials.korpusDecor;
-    if (!Object.keys(mod.materials).length) delete mod.materials;
-  }
-
+  return () => {
   const newTh = moduleBoardThickness(mod, project);
   // plecy wpuszczane z płyty korpusu: wpis równy staremu korpusowi idzie za nowym dekorem
   if (!near(oldTh, newTh) && mod.backPanel && near(parseFloat(mod.backPanel.thickness), oldTh)) delete mod.backPanel.thickness;
@@ -56,4 +51,28 @@ export function setModuleKorpusDecor(mod, decor, project) {
     if (!z.boundBottom && z.minY != null) z.minY = remap(parseFloat(z.minY), oldRect.minY, oldRect.maxY, r.minY, r.maxY);
     if (!z.boundTop && z.maxY != null) z.maxY = remap(parseFloat(z.maxY), oldRect.minY, oldRect.maxY, r.minY, r.maxY);
   });
+  };
+}
+
+export function setModuleKorpusDecor(mod, decor, project) {
+  const v = String(decor || "").trim();
+  const apply = prepareThicknessRefit(mod, project);
+
+  if (v) mod.materials = { ...(mod.materials || {}), korpusDecor: v };
+  else if (mod.materials) {
+    delete mod.materials.korpusDecor;
+    if (!Object.keys(mod.materials).length) delete mod.materials;
+  }
+  apply();
+}
+
+// Dekor „Korpus” całego projektu (pasek materiałów w Produkcji) z grubością w nazwie ustawia grubość płyty
+// projektu - szafki bez własnego dekoru dopasowują wnętrze. Zwraca true, gdy grubość się zmieniła.
+export function applyProjectKorpusThickness(project, decor) {
+  const th = decorThickness(decor);
+  if (!th || near(th, projectBoardThickness(project))) return false;
+  const applies = (project.modules || []).filter((m) => !moduleKorpusDecor(m)).map((m) => prepareThicknessRefit(m, project));
+  project.materials = { ...(project.materials || {}), boardThickness: th };
+  applies.forEach((apply) => apply());
+  return true;
 }

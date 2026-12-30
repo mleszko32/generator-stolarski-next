@@ -4,7 +4,7 @@
 // ale dekor korpusu z bazy płyt podaje ją w nazwie („U702 ST9 18mm”, „W1000 PM/ST9 19mm”) -
 // wtedy szafka liczy się z grubością swojej płyty (formatki, wiercenia, wnętrze, 3D).
 // Czyste funkcje.
-import { moduleKorpusDecor } from "./materialCatalog.js";
+import { moduleKorpusDecor, frontMaterialBoard } from "./materialCatalog.js";
 
 // Grubość z nazwy dekoru („18mm”, „18,6 mm”) albo null. Bierze pierwszą podaną (nominalną:
 // „18mm (18.6mm)” -> 18); tylko rozsądny zakres grubości płyt meblowych.
@@ -54,4 +54,12 @@ export function applyPanelDecorThickness(panel, decor) {
 // Grubość płyty korpusu szafki: z dekoru korpusu szafki, inaczej z projektu.
 export function moduleBoardThickness(mod, project) {
   return decorThickness(moduleKorpusDecor(mod)) || projectBoardThickness(project);
+}
+
+// Grubość płyty frontu: z nazwy materiału frontu w cenniku („… 19mm”) albo z jego „płyty formatek” (lakier = MDF),
+// inaczej fallback (domyślnie grubość płyty projektu). Brak / usunięty materiał = pierwsza pozycja cennika.
+export function frontThickness(el, project, fallback = projectBoardThickness(project)) {
+  const mats = (project && project.pricing && project.pricing.frontMaterials) || [];
+  const mat = mats.find((m) => m.id === (el && el.materialId)) || mats[0];
+  return decorThickness(mat && mat.name) || decorThickness(frontMaterialBoard(mat)) || fallback;
 }

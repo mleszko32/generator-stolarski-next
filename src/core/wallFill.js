@@ -10,6 +10,7 @@
 // (patrząc od środka pokoju), `d` = odległość od lica ściany w głąb pokoju.
 // Lokalna oś X szafki o obrocie danej ściany zawsze rośnie razem z `u`, więc
 // "lewa"/"prawa" w szafce i blendzie to lewa/prawa na rzucie ściany.
+import { frontThickness, projectBoardThickness } from "./boardThickness.js";
 import { state, createModuleObject, cloneModuleWithNewIds, ensureSidePanelsDefaults, frontBodyGap, BLENDA_FLANGE_WIDTH } from "./state.js";
 import { getRoom, wallLength } from "./walls.js";
 import { getOpenings, OPENING_KINDS } from "./openings.js";
@@ -37,7 +38,11 @@ export const FRONT_ALLOWANCE = 20;
 export function frontAllowance(project, mod = null) {
   const frontCfg = { ...((project && project.front) || {}), ...((mod && mod.front) || {}) };
   if (frontCfg.type === "wpuszczane") return 0;
-  const th = num(project && project.materials && project.materials.boardThickness, 18) || 18;
+  // najgrubszy front szafki (materiał frontu z grubością w nazwie), bez frontów - płyta projektu
+  const fronts = ((mod && mod.elements) || []).filter((el) => el.typ === "front");
+  const th = fronts.length
+    ? Math.max(...fronts.map((el) => frontThickness(el, project)))
+    : projectBoardThickness(project);
   return th + frontBodyGap(frontCfg);
 }
 

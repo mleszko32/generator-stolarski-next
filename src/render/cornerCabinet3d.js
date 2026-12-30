@@ -2,6 +2,7 @@
 //
 // Rysowanie szafki narożnej w 3D - wydzielone z render/viewer3d.js (update3D woła
 // renderCornerCabinet zamiast zwykłej ścieżki prostokątnego modułu).
+import { frontThickness } from "../core/boardThickness.js";
 import * as THREE from 'three';
 import { state, frontBodyGap } from '../core/state.js';
 import { getCornerDoorHinges } from '../engine/cornerParts.js';
@@ -150,13 +151,10 @@ export function renderCornerCabinet(mod, isActive, th, parentGroup, frontsVisibl
   // zapasu montażowego i bez rozróżnienia nakładane/wpuszczane:
   //   nakładane (domyślne) - front 2mm PRZED licem korpusu (miejsce na
   //     domykanie się drzwi na zawiasach bez ocierania o bok).
-  //   wpuszczane - front cofnięty o własną grubość (th), w linii z bokami.
+  //   wpuszczane - front cofnięty o własną grubość, w linii z bokami.
   const frontCfg = { ...(state.project.front || {}), ...(mod.front || {}) };
   const isInsetFront = frontCfg.type === 'wpuszczane';
   const bodyGap = frontBodyGap(frontCfg);
-  const frontZA = isInsetFront ? depthA - th : depthA + bodyGap; // czoło ramienia A (Z)
-  const frontZB = isInsetFront ? depthB - th : depthB + bodyGap; // czoło ramienia B (X)
-
   const cornerDoorHinges = new Map(getCornerDoorHinges(mod).map(d => [d.front.id, d]));
 
   (mod.elements || []).forEach(front => {
@@ -167,17 +165,20 @@ export function renderCornerCabinet(mod, isActive, th, parentGroup, frontsVisibl
       const fx = parseFloat(front.x) || 0;
       const fy = parseFloat(front.y) || 0;
       const udFront = { moduleId: mod.id, type: 'front', frontId: front.id };
+      const ft = frontThickness(front, state.project);
+      const frontZA = isInsetFront ? depthA - ft : depthA + bodyGap; // czoło ramienia A (Z)
+      const frontZB = isInsetFront ? depthB - ft : depthB + bodyGap; // czoło ramienia B (X)
 
       if (front.cornerArm === 'A') {
           // Ramię A biegnie wzdłuż +X, front na jego czole: lokalny front.x
           // (0..widthA) mapuje się na X = depthB + front.x (bieg ramienia A
           // zaczyna się dopiero za narożnym prostokątem, którego szerokość w
           // X wyznacza głębokość DRUGIEGO ramienia - depthB).
-          addBox(fw, fh, th, depthB + fx, posY + fy, frontZA, 'front', isActive, udFront, innerGroup);
+          addBox(fw, fh, ft, depthB + fx, posY + fy, frontZA, 'front', isActive, udFront, innerGroup);
       } else {
           // Ramię B biegnie wzdłuż +Z, front na jego czole: lokalny front.x
           // (0..widthB) mapuje się na Z = depthA + front.x.
-          addBox(th, fh, fw, frontZB, posY + fy, depthA + fx, 'front', isActive, udFront, innerGroup);
+          addBox(ft, fh, fw, frontZB, posY + fy, depthA + fx, 'front', isActive, udFront, innerGroup);
       }
 
       // Zawiasy drzwi narożnika (widoczne w trybie przezroczystym, jak w zwykłych
