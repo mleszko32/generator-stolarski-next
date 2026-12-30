@@ -9,6 +9,8 @@ import { EGGER_SAS_DECORS } from "./data/eggerSasDecors.js";
 import { SWISS_KRONO_DECORS } from "./data/swissKronoDecors.js";
 import { KRONOSPAN_DECORS } from "./data/kronospanDecors.js";
 import { FINSA_SAS_DECORS } from "./data/finsaSasDecors.js";
+import { PFLEIDERER_DECORS } from "./data/pfleidererDecors.js";
+import { OTHER_BOARDS } from "./data/otherBoards.js";
 import { SAS_BOARD_DECORS } from "./data/sasBoardDecors.js";
 import { decorKey } from "./decorThicknessKey.js";
 import { lacquerCode, lacquerSuggestions } from "./lacquerColors.js";
@@ -35,6 +37,8 @@ export const BUILTIN_DECORS = Object.freeze([
   ...SWISS_KRONO_DECORS.map((d) => ({ producer: "Swiss Krono", code: `${d.code} ${d.surface}`, name: d.name })),
   ...KRONOSPAN_DECORS.map((d) => ({ producer: "Kronospan", code: `${d.code} ${d.surface}`, name: d.name })),
   ...SAS_BOARD_DECORS,
+  ...PFLEIDERER_DECORS.map((d) => ({ producer: "Pfleiderer", code: `${d.code} 18mm`, name: d.name })),
+  ...OTHER_BOARDS.map((name) => ({ producer: "", code: "", name })),
   ...FINSA_SAS_DECORS.map((d) => ({ producer: "Finsa", code: "", name: d.name })),
   { producer: "", code: "", name: "HDF biały 3 mm" },
   ...HDF_SAS_DECORS.map((name) => ({ producer: "", code: "", name })),

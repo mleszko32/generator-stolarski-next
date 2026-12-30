@@ -6,8 +6,10 @@ import process from "node:process";
 import { EGGER_SAS_DECORS } from "../../src/core/data/eggerSasDecors.js";
 import { SWISS_KRONO_DECORS } from "../../src/core/data/swissKronoDecors.js";
 import { KRONOSPAN_DECORS } from "../../src/core/data/kronospanDecors.js";
-import { decorKey } from "../../src/core/decorThicknessKey.js";
+import { decorKey, nameThickness } from "../../src/core/decorThicknessKey.js";
+import { FINSA_SAS_DECORS } from "../../src/core/data/finsaSasDecors.js";
 
+const HDF_NAMES = [...fs.readFileSync("src/core/materialCatalog.js", "utf8").matchAll(/^ {2}"(HDF [^"]+)",/gm)].map((m) => m[1]);
 const rows = JSON.parse(fs.readFileSync("cennik-mobilny/data.json", "utf8")).rows;
 const skip = /II GAT|GATUNEK|BACKSPLASH|LAMINAT |BLAT|STOP FIRE|STOP FORE|DF\/|FLAMMEX|TRUDNOPAL|WILGOCI/i;
 const boardTh = (v) => { const n = parseFloat(String(v).replace(",", ".")); return n >= 6 && n <= 40 ? n : null; };
@@ -78,3 +80,63 @@ const by = {};
 for (const d of list) by[d.producer] = (by[d.producer] || 0) + 1;
 process.stdout.write(`${JSON.stringify(by)} `);
 process.stdout.write( `dekorów z grubościami: ${ths.length}\n`);
+
+// --- Pozostałe płyty (MDF, akryl, szkło akrylowe REHAU, fornir, sklejki, surowe, CDF) jako pełne nazwy z grubością ---
+const known = new Set([
+  ...EGGER_SAS_DECORS.map((d) => `Egger ${d.name}`), ...FINSA_SAS_DECORS.map((d) => `Finsa ${d.name}`), ...HDF_NAMES,
+].map((n) => decorKey(n).toLowerCase()));
+const other = new Map();
+const addOther = (name) => {
+  const clean = name.replace(/\s+/g, " ").trim();
+  if (!known.has(decorKey(clean).toLowerCase()) && nameThickness(clean)) other.set(clean.toLowerCase(), clean);
+};
+const BRANDS = { EGGER: "Egger", KRONOSPAN: "Kronospan", WOODECO: "Woodeco", FINSA: "Finsa" };
+const tidy = (s) => s
+  .replace(/ - .*$/, "").replace(/\d{3,4}\s?x\s?\d{3,4}/gi, " ").replace(/\d{3}-\d{3}kg\/m3/gi, " ")
+  .replace(/-?(TSCA|E1E05|E1|JP F0,3 \(F\*{4}\)\/GB ENF MR)(?=[\s-]|$)/g, " ").replace(/-?\bv\d{2,3}\b/gi, " ")
+  .replace(/\b(EGGER|KRONOSPAN|WOODECO|FINSA)\b/g, (b) => BRANDS[b]).replace(/\s+/g, " ").trim();
+
+for (const r of rows) {
+  if (r[0] !== "SAS" || r[2] !== "P" || /Blat|Obrze/i.test(r[1]) || /II GAT|GATUNEK|PRÓBK|WZORNIK/i.test(r[4]) || /^Laminat/i.test(r[4])) continue;
+  const n = r[4].trim();
+  if (sasRe.test(n) || /^Płyta meblowa (EGGER|CLEAF)/.test(n) || (/FINSA/.test(n) && !/surow|TRUDNOPAL|WILGOCI/i.test(n))) continue;
+  addOther(tidy(n.replace(/^Płyta (meblowa|MDF|HDF|OSB\d?|akrylowa|fornirowana)\b/, (all, type) =>
+    ({ meblowa: "", akrylowa: "Akryl", fornirowana: "Fornirowana" })[type] ?? all.slice(6))));
+}
+
+// Heban: MDF / CDF / HDF Black Wood z dekorami Swiss Krono oraz płyty fornirowane (gatunek + podłoże + grubość)
+const skName = (code, surface) => (SWISS_KRONO_DECORS.find((d) => d.code === code && d.surface === surface)
+  || SWISS_KRONO_DECORS.find((d) => d.code === code) || { name: "" }).name;
+const WOODS = ["Dąb", "Jesion", "Buk", "Orzech", "Sosna", "Brzoza", "Klon", "Olcha", "Czereśnia", "Mahoń", "Teak", "Palisander", "Jabłoń", "Grusza", "Wenge", "Bubinga", "Modrzew", "Heban"];
+for (const r of rows) {
+  if (r[0] !== "HEBAN" || r[2] !== "P") continue;
+  const t = r[4].toUpperCase();
+  if (/II GAT|GATUNEK|LIŚĆ|ODPAD|TABLICA/.test(t)) continue;
+  const th = (t.match(/GR\.?\s*(\d+(?:[.,]\d+)?)/) || [])[1];
+  if (!th) continue;
+  const code = t.match(/\b(?:OD\/?)?([DUK]\d{3,5})\s?\/?\s?(PE|SM|BS|SE|OW|VL|EM)\b/);
+  const type = /SWISSCDF|\bCDF\b/.test(t) ? "CDF" : /BLACK WOOD/.test(t) && /HDF/.test(t) ? "HDF Black Wood"
+    : /VELVET/.test(t) ? "MDF Be.Velvet" : /MDF/.test(t) && /LAM/.test(t) ? "MDF" : "";
+  if (/FORN|OKLEIN/.test(t)) {
+    const wood = WOODS.find((w) => new RegExp(`(^|[^A-ZĄĆĘŁŃÓŚŹŻ])${w.toUpperCase()}`).test(t));
+    const base = /MDF/.test(t) ? "MDF" : /STOLARSK/.test(t) ? "stolarska" : /WIÓR/.test(t) ? "wiórowa" : "";
+    if (wood && base) addOther(`Fornirowana ${wood}, płyta ${base} ${th}mm`);
+    continue;
+  }
+  if (!type || (!code && type !== "CDF")) continue;
+  const extra = [/JEDNOS|1 X/.test(t) && "jednostronna", /HLS|WILGOC/.test(t) && "wilgocioodporna", /STOP|FIRE/.test(t) && "trudnopalna"].filter(Boolean).join(" ");
+  const maker = type === "MDF Be.Velvet" ? "" : "Swiss Krono";
+  const dec = code ? [code[1], code[2], skName(code[1], code[2])].join(" ") : "surowa";
+  addOther([maker, type, dec, extra, `${th}mm`].filter(Boolean).join(" "));
+}
+
+const others = [...other.values()].sort((a, b) => a.localeCompare(b, "pl"));
+fs.writeFileSync("src/core/data/otherBoards.js", `// src/core/data/otherBoards.js
+//
+// Wygenerowane przez scripts/dekory/buduj.mjs z cenników SAS i Heban - same nazwy z grubością, bez cen.
+// MDF, płyty akrylowe i REHAU Crystal / Tone, fornirowane, sklejki, płyty surowe, kompaktowe, CDF, HDF Black Wood.
+export const OTHER_BOARDS = Object.freeze([
+${others.map((n) => `  ${JSON.stringify(n)},`).join("\n")}
+]);
+`);
+process.stdout.write(`pozostałe płyty: ${others.length}\n`);

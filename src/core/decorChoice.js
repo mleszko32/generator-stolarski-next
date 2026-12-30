@@ -3,8 +3,7 @@
 // Wybór grubości dekoru. Na listach dekor stoi raz, bez grubości (core/decorThicknessKey.js), a po wybraniu
 // dostaje pełną nazwę z grubością („… 18mm …”), z której liczą się szafki, formatki i ceny. Czyste.
 import { BUILTIN_DECORS, decorLabel } from "./materialCatalog.js";
-import { decorKey } from "./decorThicknessKey.js";
-import { decorThickness } from "./boardThickness.js";
+import { decorKey, nameThickness } from "./decorThicknessKey.js";
 import { BOARD_THICKNESSES } from "./data/sasBoardDecors.js";
 
 // grubości Swiss Krono / Kronospan spoza cenników hurtowni
@@ -22,7 +21,7 @@ function withThickness(entry, th) {
 // albo to nie dekor z katalogu (wpis własny zostaje, jak wpisany).
 export function decorChoices(value, project) {
   const text = String(value || "").trim();
-  if (!text || decorThickness(text)) return null;
+  if (!text || nameThickness(text)) return null;
   const low = text.toLowerCase();
   const own = Array.isArray(project && project.materialCatalog) ? project.materialCatalog : [];
   const entries = [...BUILTIN_DECORS, ...own].filter((d) => decorKey(decorLabel(d)).toLowerCase() === low);
@@ -31,10 +30,10 @@ export function decorChoices(value, project) {
   const found = new Map();
   for (const d of entries) {
     const label = decorLabel(d);
-    const th = decorThickness(label);
+    const th = nameThickness(label);
     if (th && !found.has(th)) found.set(th, label);
   }
-  const bare = entries.find((d) => !decorThickness(decorLabel(d)));
+  const bare = entries.find((d) => !nameThickness(decorLabel(d)));
   const listed = TABLE.get(low) || [];
   const extra = listed.length || found.size ? listed
     : bare && /^(Swiss Krono|Kronospan)$/.test(bare.producer) ? DEFAULT_THICKNESSES : [];

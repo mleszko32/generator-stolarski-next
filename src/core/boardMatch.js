@@ -14,7 +14,7 @@ import { baseCategory } from "./materialCatalog.js";
 const STRUCTURES = /^(ST\d{1,2}|TM\d{1,2}|SM|PE|OW|VL|BS|PM|SE|SO|MA|PU|VT|D-PE|MP|SN|PW|SU|RT|RW|PN|SG|LN|WP|MT|MG)$/;
 const SPECIAL = ["II GAT", "GAT. II", "GAT II", "GATUNEK", "BACKSPLASH", "LAMINAT", "BLAT", "PANEL", "OBRZE", "ZAŚLEP",
   "KOMÓRK", "KOMURK", "WZORNIK", "PRÓBK", "STOP FIRE", "STOP FORE", "OGNIO", "FLAMMEX", "TRUDNOPAL", "WILGOCI",
-  "PERFECTSENSE", "PERFECT SENSE", "DF/", "AKRYL", "POŁYSK"];
+  "PERFECTSENSE", "VELVET", "BLACK WOOD", "PERFECT SENSE", "DF/", "AKRYL", "POŁYSK"];
 
 const upper = (s) => String(s || "").toUpperCase().replace(/\u00a0/g, " ");
 const word = (s) => new RegExp(`(^|[^A-Z0-9])${s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}([^A-Z0-9]|$)`);
@@ -56,13 +56,14 @@ export function matchBoardRow(rows, decor, priceOf) {
     if (!/^m2$/i.test(row[2]) && !/P[ŁL]YT|HDF|MDF/.test(t)) continue;
     const hdf = /\bHDF\b/.test(t), mdf = /\bMDF\b/.test(t);
     if ((decor.kind === "hdf") !== hdf) continue;
+    if (/CDF/.test(t) !== /CDF/.test(decor.text)) continue;
     if (decor.kind === "mdf" && !mdf) continue;
     if (SPECIAL.some((w) => t.includes(w) && !decor.text.includes(w))) continue;
     const th = rowThickness(row);
     if (decor.thickness != null && th != null && th !== decor.thickness) continue;
     const price = priceOf(row);
     if (price == null || !(price > 0)) continue;
-    const penalty = (structRe && !structRe.test(t) ? 2 : 0) + (decor.thickness != null && th == null ? 1 : 0)
+    const penalty = (decor.kind === "board" && mdf ? 5 : 0) + (structRe && !structRe.test(t) ? 2 : 0) + (decor.thickness != null && th == null ? 1 : 0)
       + (decor.thickness == null && th != null && th !== 18 && decor.kind !== "hdf" ? 1 : 0) + (/^Z\./i.test(row[1]) ? 1 : 0)
       // CLEAF: ten sam kod w kilku fakturach - nazwa faktury z dekoru
       + (decor.producer === "cleaf" && !t.includes(decor.text.split(/\s+/).filter((w) => !/MM$|^\d/.test(w)).pop()) ? 2 : 0);

@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { decorKey } from "./decorThicknessKey.js";
+import { decorKey, nameThickness } from "./decorThicknessKey.js";
 import { decorChoices } from "./decorChoice.js";
 import { catalogLabels, legendMaterialSuggestions } from "./materialCatalog.js";
 import { decorThickness } from "./boardThickness.js";
@@ -22,7 +22,7 @@ describe("dekor bez grubości na listach", () => {
     for (const label of catalogLabels({})) {
       const choices = decorChoices(label, {});
       if (!choices) continue;
-      for (const c of choices) expect(decorThickness(c.label)).toBe(c.thickness);
+      for (const c of choices) expect(nameThickness(c.label)).toBe(c.thickness);
     }
   });
 
@@ -45,5 +45,25 @@ describe("dekor bez grubości na listach", () => {
     const p = { materialCatalog: [{ producer: "", code: "", name: "Sklejka brzozowa 15mm" }] };
     expect(catalogLabels(p)).toContain("Sklejka brzozowa");
     expect(decorChoices("Sklejka brzozowa", p)).toEqual([{ thickness: 15, label: "Sklejka brzozowa 15mm" }]);
+  });
+});
+
+describe("pozostałe płyty", () => {
+  it("cienkie płyty (HDF, sklejka) też dostają grubość po wyborze", () => {
+    expect(decorChoices("HDF Woodeco HD3000 Dąb Sonoma", {})).toEqual([{ thickness: 3, label: "HDF Woodeco HD3000 Dąb Sonoma 3mm" }]);
+  });
+
+  it("MDF Kronospan, Swiss Krono, Pfleiderer i akryl są na listach", () => {
+    const list = catalogLabels({});
+    expect(decorChoices("MDF Kronospan 110 SM Biały Korpusowy Dwustronna PLUS", {}).length).toBeGreaterThan(5);
+    expect(list.some((l) => l.startsWith("Swiss Krono MDF U190"))).toBe(true);
+    expect(decorChoices("Pfleiderer R20027 RU Dąb Lancelot", {})).toEqual([{ thickness: 18, label: "Pfleiderer R20027 RU 18mm Dąb Lancelot" }]);
+    expect(list.some((l) => l.startsWith("Akryl "))).toBe(true);
+    expect(list.some((l) => l.startsWith("Laminat "))).toBe(false);
+  });
+
+  it("żadna pozycja nie zostaje bez grubości, gdy katalog ją zna", () => {
+    const bare = catalogLabels({}).filter((l) => !decorChoices(l, {}) && !/^(HDF biały|Finsa)/.test(l));
+    expect(bare).toEqual([]);
   });
 });
